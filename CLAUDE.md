@@ -75,7 +75,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 ## Règles de travail
 
 - **Licences** : aucune dépendance AGPL, GPL liée au code, « non commercial » ou « recherche uniquement » dans le produit. **Ultralytics YOLO est AGPL-3.0** : recherche locale seulement, à remplacer (RF-DETR, Apache 2.0). Toute nouvelle bibliothèque, modèle ou dataset est d'abord ajouté à [docs/09-licences.md](docs/09-licences.md). **Toute ressource téléchargée ou utilisée est notée le jour même dans le « Journal des ressources réellement utilisées » de ce fichier**, et toute donnée sous CC BY est citée dans [CREDITS.md](CREDITS.md).
-- **Tests** : toute modification du pipeline passe les tests unitaires et le test de non-régression vidéo (`tests/regression/reference.json`). Une mesure qui se dégrade sur un seul extrait bloque le commit. Une mesure qui s'améliore met à jour `reference.json` dans le même commit.
+- **Tests** : toute modification du pipeline passe `.venv/bin/pytest` (unitaires + intégration, environ 2 s), `.venv/bin/pytest -m regression` (non-régression vidéo, environ 1 min, référence `tests/regression/reference.json`) et `.venv/bin/ruff check src tests`. Toute nouvelle fonction de calcul arrive avec ses tests unitaires. Une mesure qui se dégrade sur un seul extrait bloque le commit. Une mesure qui s'améliore met à jour `reference.json` dans le même commit.
 - **Refonte** : suivre [docs/10-plan-refonte.md](docs/10-plan-refonte.md) phase par phase. Ne jamais mélanger « déplacer du code » et « changer son comportement » dans le même commit.
 - **Pas de sur-réglage** : un seuil se règle sur les extraits de référence et se valide sur des extraits jamais utilisés pour le régler.
 

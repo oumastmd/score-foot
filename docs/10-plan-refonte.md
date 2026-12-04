@@ -46,7 +46,7 @@ Réalisé :
 - **Vérification** : sur les 5 extraits, détections, trajectoires, équipes, trajectoires corrigées et résumés **identiques à l'octet près** entre l'ancien code (Python 3.9) et le nouveau paquet (Python 3.12), détection comprise (`scorefoot regression --complet`). La non-régression rapide passe de 2 à 1 minute (plus de sous-processus).
 - Reste pour la phase 2 : les annotations de type sont présentes sur les fonctions publiques, mais aucun vérificateur de types n'est encore lancé.
 
-## Phase 2 : tests
+## Phase 2 : tests ✅ (4 décembre 2026)
 
 | Étape | Détail | Critère de fin |
 |---|---|---|
@@ -55,6 +55,14 @@ Réalisé :
 | 2.3 | Test de non-régression automatique sur les 5 extraits | `pytest -m regression` compare à `reference.json` avec tolérances |
 
 **Fin de phase 2** : toute modification future est vérifiée par trois niveaux de tests.
+
+Réalisé :
+- **41 tests unitaires** (`tests/unitaires/`, moins d'une seconde) : configuration, contrats de données, cache, calibration, filtres, IoU et appariement, mesures de suivi (cas calculés à la main : suivi parfait, échange d'identifiant, personne en trop), couleur du maillot, K-means, classement (équipes, gardiens dont un sorti de sa surface, arbitre, arbitre assistant, équipe A à gauche), point de bascule, découpe (nette, faible, brève), recollage (consécutif, trop loin, autre équipe, échange entre adversaires), application et renumérotation. Les données de classement reprennent les couleurs mesurées sur le clip 117093.
+- **5 tests d'intégration** (`tests/integration/`, environ 1 s) : le test génère une vidéo synthétique (22 joueurs, 2 gardiens, arbitre, arbitre assistant), des points clés et des annotations, puis lance les trois étapes avec un faux détecteur. Il vérifie le suivi, les effectifs (10 + 1 par équipe), la correction (22 trajectoires, aucun changement d'identifiant), les fichiers produits, le `manifest.json` et la réutilisation du cache.
+- **Non-régression** dans pytest (`pytest -m regression`, environ 1 minute), ignorée proprement si les données ne sont pas là.
+- **Contrôle par sabotage** : on casse volontairement un réglage (variable `SCOREFOOT_CONFIG`) et on vérifie qu'au moins un test échoue. Marge de découpe, seuil d'écarts, filtre des trajectoires et écart de recollage sont attrapés par les tests unitaires. Le seuil du premier tri des équipes (`seuil_autre`) n'est attrapé que par la non-régression : sur une scène synthétique propre, l'affinage rattrape même un seuil absurde. Les deux niveaux se complètent.
+- **Fragilité trouvée par le test d'intégration** et enregistrée comme échec attendu (`xfail`) : quand une équipe est très homogène, un joueur dont la nuance s'écarte d'environ 10 unités de teinte est classé arbitre. À corriger en phase 4 ; le test passera alors au vert et `strict=True` obligera à retirer la marque.
+- Pas encore de vérificateur de types (mypy) ni d'intégration continue sur GitHub : à décider.
 
 ## Phase 3 : remplacer les dépendances non commerciales
 

@@ -48,7 +48,9 @@ def lancer(
     recalculer: bool = False,
     sans_video: bool = False,
     cache=None,
+    detecteur: Detecteur | None = None,
 ) -> dict:
+    """Lance l'étape. `detecteur` permet d'en fournir un autre que celui de la configuration (tests)."""
     t0 = time.time()
     sortie = Path(sortie)
     sortie.mkdir(parents=True, exist_ok=True)
@@ -83,7 +85,7 @@ def lancer(
         frames = [f for f in frames if f <= detections.attrs["derniere_image"]]
         par_image = {f: d for f, d in detections.groupby("frame")}
     else:
-        detecteur = creer_detecteur(cfg)
+        detecteur = detecteur or creer_detecteur(cfg)
         cap = cv2.VideoCapture(str(video))
         cap.set(cv2.CAP_PROP_POS_FRAMES, f0)
         nouvelles = []

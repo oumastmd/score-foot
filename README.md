@@ -123,6 +123,18 @@ Sorties dans le dossier :
 
 Compter environ 2 minutes de détection pour 30 s de vidéo, puis quelques secondes pour le reste.
 
+## Tests
+
+```bash
+.venv/bin/pytest                 # tests unitaires et d'intégration : environ 2 s
+.venv/bin/pytest -m regression   # non-régression vidéo sur les 5 extraits : environ 1 min
+```
+
+- `tests/unitaires/` : chaque fonction de calcul, sur des données fabriquées dont on connaît le résultat.
+- `tests/integration/` : tout le pipeline sur une vidéo synthétique générée par le test, avec un faux détecteur.
+- `tests/regression/` : les extraits de référence SoccerTrack v2 (voir ci-dessous).
+- `SCOREFOOT_CONFIG=autre.toml .venv/bin/pytest` lance les tests avec un autre fichier de réglages.
+
 ## Tests de non-régression
 
 À lancer **avant chaque commit qui touche au pipeline**. La commande relance les trois étapes sur les 5 extraits de référence et compare 8 mesures à [tests/regression/reference.json](tests/regression/reference.json). Une mesure qui se dégrade bloque (code de sortie 1).

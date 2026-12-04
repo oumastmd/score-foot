@@ -59,4 +59,5 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 | 2026-12-04 | Validation sur 5 extraits (`scripts/valider.py`) : le classement par équipe échoue sur 118575 et 128057. Écart typique minimal de teinte relevé à 4, seuil à 3,2, nouvelle règle pour les gardiens |
 | 2026-12-04 | Phase 0 de la refonte : téléchargement vérifié des données de test, cache des détections (résultats identiques), test de non-régression sur 5 extraits avec référence figée |
 | 2026-12-04 | Phase 1 de la refonte : paquet `scorefoot` en Python 3.12, configuration TOML, contrats de données, `manifest.json`, commande unique. Résultats identiques à l'octet près, détection comprise |
+| 2026-12-04 | Phase 2 de la refonte : 41 tests unitaires, 5 tests d'intégration sur vidéo synthétique, non-régression dans pytest, contrôle par sabotage. Une fragilité du classement trouvée et enregistrée (`xfail`, phase 4) |
 | 2026-12-04 | Le projet couvre deux modules : clips par joueur et analyse tactique. Fonctionnalités de la version 1 dans `docs/00-version-1.md`. Coûts et juridique rangés dans `docs/plus-tard/` (version SaaS) |
