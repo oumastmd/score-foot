@@ -1,12 +1,27 @@
 # Idée produit
 
-## Le besoin
+Le projet a deux modules, construits sur le même suivi des joueurs : **les clips par joueur** et **l'analyse tactique**. Ce qui entre dans la version 1 est fixé dans [00-version-1.md](00-version-1.md).
+
+## Module A : clips par joueur
 
 À partir de la vidéo d'un match, produire automatiquement, pour **chaque joueur**, un montage de **toutes ses actions avec le ballon** :
 
 - début du clip : 2 à 3 secondes avant que le joueur reçoive le ballon, pour voir la réception ;
 - fin du clip : la fin de l'action (passe, tir, dribble, perte de balle), plus 2 à 3 secondes ;
 - une vidéo finale par joueur.
+
+## Module B : analyse tactique
+
+À partir de la même vidéo, montrer **comment chaque équipe joue** :
+
+- vue de dessus du match (mini-carte) ;
+- formation réelle, avec et sans ballon ;
+- bloc : hauteur, largeur, compacité, distance entre les lignes ;
+- pressing et réaction à la perte de balle ;
+- physique par joueur : distance, sprints, heatmap ;
+- un rapport de match d'une page.
+
+Les outils pros (Hudl, Wyscout, StatsBomb, Second Spectrum) sont chers et visent les clubs professionnels. Les caméras grand public (Veo, Pixellot) filment bien mais analysent peu la tactique. Les clubs amateurs, les académies et les championnats africains ou arabes n'ont presque rien d'abordable.
 
 ## Le service
 
@@ -40,7 +55,7 @@ Prix indicatifs d'après les connaissances de Claude à la mi-2026, **non vérif
 
 ## Modèle de prix envisagé
 
-Notre coût est estimé entre 2 et 4 € par match (voir [03-couts.md](03-couts.md)).
+Notre coût est estimé entre 2 et 4 € par match (voir [plus-tard/couts.md](plus-tard/couts.md)).
 
 | Offre | Prix envisagé |
 |---|---|

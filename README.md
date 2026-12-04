@@ -1,6 +1,10 @@
 # score-foot
 
-**Objectif :** à partir de la vidéo d'un match de football filmé en caméra tactique, produire automatiquement **un clip par joueur pour chacune de ses actions avec le ballon**, de quelques secondes avant la réception jusqu'à la passe, au tir ou à la perte de balle.
+**Objectif :** à partir de la vidéo d'un match de football filmé en caméra tactique, produire automatiquement, sur le même suivi des joueurs :
+- **des clips par joueur** : chacune de ses actions avec le ballon, de quelques secondes avant la réception jusqu'à la passe, au tir ou à la perte de balle ;
+- **une analyse tactique** : mini-carte, formation, bloc, pressing, physique et rapport de match.
+
+Les fonctionnalités de la version 1 et l'ordre de travail sont dans [docs/00-version-1.md](docs/00-version-1.md).
 
 **État :** prototype de recherche. Aujourd'hui, le code **détecte et suit les joueurs** sur un extrait de vidéo et **les range par équipe**. Il ne produit **pas encore de clips** : ballon, possession, actions et montage restent à faire.
 

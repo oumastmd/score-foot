@@ -5,8 +5,9 @@ Part des trajectoires produites par prototype_suivi.py (trajectoires.parquet) :
   2. on résume chaque trajectoire par la couleur médiane de son maillot (espace Lab) ;
   3. K-means à 2 groupes sur les trajectoires : les deux équipes. Les trajectoires trop
      loin des deux couleurs sont « autres » : gardiens ou arbitres ;
-  4. un « autre » proche d'un but est un gardien, rattaché à l'équipe qui défend ce but ;
-     sinon c'est un arbitre (ou un arbitre assistant s'il longe une ligne de touche) ;
+  4. de chaque côté, l'« autre » le plus proche du but (dans le tiers de son camp) est le
+     gardien de l'équipe qui défend ce but ; les autres sont des arbitres (ou des arbitres
+     assistants s'ils longent une ligne de touche) ;
   5. contrôle par image : si la couleur d'une trajectoire change d'équipe en cours de
      route, c'est le signe d'un échange d'identifiant entre deux joueurs adverses.
 
@@ -106,7 +107,9 @@ def espace(df, poids_L):
     return np.c_[poids_L * df["L"].to_numpy(), df["a"].to_numpy(), df["b"].to_numpy()]
 
 
-ECART_MIN = np.array([8.0, 2.0, 2.0])  # écart typique minimal pour L, a, b
+# Écart typique minimal pour L, a, b. La compression vidéo fait varier la teinte
+# (a, b) de 3 à 5 unités : en dessous de 4, des maillots normaux sont rejetés.
+ECART_MIN = np.array([8.0, 4.0, 4.0])
 
 
 def ecarts_normalises(Lab, groupes, garde):
@@ -164,12 +167,27 @@ def classer(couleurs, pred, seuil_autre, poids_L, seuil_ecarts):
     pistes["equipe"] = pistes.groupe.map(nom)
     pistes["role"] = "joueur"
 
-    for tid, p in pistes[~garde].iterrows():
-        pres_but_gauche = p.X < 20 and 10 < p.Y < LARGEUR - 10
-        pres_but_droit = p.X > LONGUEUR - 20 and 10 < p.Y < LARGEUR - 10
+    # Gardiens : de chaque côté, le cas à part le plus proche du but, s'il reste dans le
+    # tiers de son camp et hors des couloirs. Un gardien peut sortir de sa surface, mais il
+    # reste le plus proche de son but. Les morceaux de même couleur que lui sont rattachés.
+    autres = pistes[~garde]
+    gardiens = {}
+    for equipe, cote in [("A", 1), ("B", -1)]:
+        candidats = autres[(autres.Y > 10) & (autres.Y < LARGEUR - 10)]
+        candidats = candidats[(candidats.X < LONGUEUR / 3) if cote == 1 else (candidats.X > 2 * LONGUEUR / 3)]
+        if len(candidats):
+            g = candidats.X.idxmin() if cote == 1 else candidats.X.idxmax()
+            couleur_g = pistes.loc[g, ["L", "a", "b"]].to_numpy(float)
+            for tid, p in autres.iterrows():
+                meme_couleur = np.linalg.norm(p[["L", "a", "b"]].to_numpy(float) - couleur_g) < 25
+                meme_camp = (p.X < LONGUEUR / 2) if cote == 1 else (p.X > LONGUEUR / 2)
+                if tid == g or (meme_couleur and meme_camp):
+                    gardiens[tid] = equipe
+
+    for tid, p in autres.iterrows():
         le_long_touche = p.Y_min > LARGEUR - 6 or p.Y_max < 6
-        if pres_but_gauche or pres_but_droit:
-            pistes.loc[tid, ["role", "equipe"]] = ["gardien", "A" if pres_but_gauche else "B"]
+        if tid in gardiens:
+            pistes.loc[tid, ["role", "equipe"]] = ["gardien", gardiens[tid]]
         elif le_long_touche:
             pistes.loc[tid, ["role", "equipe"]] = ["arbitre_assistant", "arbitre"]
         else:
@@ -271,7 +289,7 @@ def main():
                         "des deux équipes. Sur le clip 117093, seules les valeurs de 22 à 24 classent tout juste")
     a.add_argument("--poids-luminosite", type=float, default=0.35,
                    help="poids de la luminosité L par rapport à la teinte (a, b) dans les distances")
-    a.add_argument("--seuil-ecarts", type=float, default=3.5,
+    a.add_argument("--seuil-ecarts", type=float, default=3.2,
                    help="au-delà de ce nombre d'écarts typiques de son équipe, une trajectoire est gardien ou arbitre")
     a.add_argument("--sans-video", action="store_true")
     args = a.parse_args()

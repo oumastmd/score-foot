@@ -1,5 +1,7 @@
 # Architecture technique
 
+Ce schéma décrit le produit complet. Dans la version 1, la cascade de vérification par LLM (étapes 4 à 6) et la suppression automatique (étape 8) sont reportées : voir [00-version-1.md](00-version-1.md).
+
 ## Principe
 
 - Le travail image par image est fait par des **modèles de vision spécialisés**, rapides et peu coûteux.
@@ -91,6 +93,13 @@ ffmpeg : découpe des clips et concaténation par joueur, avec éventuellement u
 
 ### 8. Suppression
 Suppression de la vidéo source dès la fin du traitement, et des clips après téléchargement ou au bout de 24 heures maximum.
+
+### Module tactique
+Il part des mêmes trajectoires corrigées (en mètres) et du ballon, sans passer par les clips :
+- mini-carte : positions projetées sur un terrain vu de dessus ;
+- bloc et formation : positions moyennes par équipe et par phase (avec ou sans ballon), regroupées en lignes ;
+- pressing : joueurs adverses à moins de quelques mètres du porteur du ballon ;
+- physique : distances et vitesses calculées sur les trajectoires lissées.
 
 ## Stack envisagée
 

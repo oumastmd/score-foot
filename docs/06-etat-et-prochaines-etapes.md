@@ -27,6 +27,8 @@ Claude ne peut pas faire ces étapes à sa place :
 
 ## Prochaines étapes techniques
 
+Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans [00-version-1.md](00-version-1.md). La liste ci-dessous garde l'historique des étapes.
+
 1. [x] Installer ffmpeg et les dépendances de vision : `imageio-ffmpeg` (ffmpeg 7.1), `ultralytics`, `supervision`, `torch` avec MPS, `opencv-python`, `pandas` et `pyarrow`. Versions dans [requirements.txt](../requirements.txt).
 2. [x] Télécharger une première vidéo dans `data/raw/` : fait, clip SoccerTrack v2 `117093`.
 3. [x] Prototype de détection et de suivi sur 30 s ([scripts/prototype_suivi.py](../scripts/prototype_suivi.py)) : 98,3 % des joueurs détectés, 2,2 personnes en trop par image, 89,7 % de rappel d'identité, 20 changements d'identifiant (marge de 6 m). Détails dans [07-analyse-video-test.md](07-analyse-video-test.md). Vidéo : `data/output/prototype_117093/suivi.mp4`.
@@ -54,3 +56,5 @@ Claude ne peut pas faire ces étapes à sa place :
 | 2026-12-04 | Nouveau Mac : clone du dépôt, `.venv` recréé avec le Python 3.9.6 du système (`/usr/bin/python3` ; le `python3` par défaut est en 3.14, incompatible avec torch 2.8). Prototype de suivi relancé : mêmes résultats |
 | 2026-12-04 | Équipes par la couleur des maillots (`scripts/equipes.py`) : 33 trajectoires sur 33 bien classées sur 30 s |
 | 2026-12-04 | Correction du suivi par la couleur (`scripts/correction_suivi.py`) : rappel d'identité 98,6 %, 22 trajectoires pour 22 joueurs sur 30 s |
+| 2026-12-04 | Validation sur 5 extraits (`scripts/valider.py`) : le classement par équipe échoue sur 118575 et 128057. Écart typique minimal de teinte relevé à 4, seuil à 3,2, nouvelle règle pour les gardiens |
+| 2026-12-04 | Le projet couvre deux modules : clips par joueur et analyse tactique. Fonctionnalités de la version 1 dans `docs/00-version-1.md`. Coûts et juridique rangés dans `docs/plus-tard/` (version SaaS) |
