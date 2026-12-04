@@ -103,7 +103,7 @@ Affiner RF-DETR sur SoccerTrack v2 (CC BY 4.0) avec **4 classes** : joueur, gard
 - **YOLO11 sert seulement de référence à battre**, en local, pour la recherche. Jamais comme source d'étiquettes.
 - **Séparation par match**, jamais par image : entraînement sur 117092, 118576, 118577, 118578, 128058, 132831 ; les 4 matchs des tests de non-régression (117093, 118575, 128057, 132877) ne sont jamais vus à l'entraînement.
 - **Boucle d'expériences automatisée (possible)** : un agent modifie un réglage, entraîne, évalue sur les matchs de validation et garde ce qui améliore. Garde-fous : un jeu de test final jamais montré à la boucle, un budget de temps et de calcul fixé à l'avance, chaque essai noté (réglages, résultats, commit).
-- Calcul : un affinage sur le Mac est possible mais lent ; un GPU cloud loué à l'heure est plus réaliste.
+- Calcul : un affinage sur le Mac est possible mais lent ; un GPU cloud loué à l'heure est plus réaliste. Comparaison des offres : [11-gpu-cloud.md](11-gpu-cloud.md) (recommandation : tester sur Kaggle, entraîner sur RunPod).
 
 ## Ensuite
 

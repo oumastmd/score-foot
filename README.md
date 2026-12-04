@@ -170,6 +170,7 @@ Un paquet Python, `src/scorefoot/`, et une seule commande : `scorefoot`. Archite
 | [docs/08-architecture-code.md](docs/08-architecture-code.md) | Architecture du code et stratégie de tests |
 | [docs/09-licences.md](docs/09-licences.md) | Registre des licences et journal des ressources utilisées |
 | [docs/10-plan-refonte.md](docs/10-plan-refonte.md) | Plan de refonte par phases, avec critères de fin |
+| [docs/11-gpu-cloud.md](docs/11-gpu-cloud.md) | GPU dans le cloud pour l'entraînement : prix et offres comparés |
 | [docs/plus-tard/](docs/plus-tard/) | Version SaaS (hors version 1) : coûts, juridique |
 
 ## Crédits

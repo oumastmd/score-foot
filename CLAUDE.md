@@ -29,6 +29,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [docs/08-architecture-code.md](docs/08-architecture-code.md) | **Architecture cible du code** : paquet, contrats de données, suivi fiable, stratégie de tests |
 | [docs/09-licences.md](docs/09-licences.md) | **Registre des licences** : ce qui est autorisé dans un produit commercial |
 | [docs/10-plan-refonte.md](docs/10-plan-refonte.md) | **Plan de refonte par phases**, avec critères de fin |
+| [docs/11-gpu-cloud.md](docs/11-gpu-cloud.md) | Comparaison des GPU dans le cloud (prix, offres) pour l'entraînement |
 | [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) | Analyse de la vidéo SoccerTrack v2, premier test YOLO, plan d'analyse |
 | [configs/defaut.toml](configs/defaut.toml) | **Tous les seuils** du pipeline, avec unité et justification. Aucun nombre magique dans le code |
 | [src/scorefoot/](src/scorefoot/) | Le paquet : `geometrie`, `detection`, `suivi`, `equipes`, `evaluation`, `etapes`, `visu`, `config`, `schemas`, `manifest`, `regression`, `donnees`, `cli` |
