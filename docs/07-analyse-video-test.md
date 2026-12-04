@@ -81,6 +81,56 @@ Corrections prévues, de la plus simple à la plus lourde :
 4. **Re-ID et numéro** pour les échanges entre coéquipiers.
 5. À tester aussi : un tracker qui utilise l'apparence (BoT-SORT avec Re-ID).
 
+## Équipes par la couleur des maillots ([scripts/equipes.py](../scripts/equipes.py))
+
+Analyse du 4 décembre 2026, sur les 33 trajectoires gardées par le prototype de suivi (30 s). Sorties dans `data/output/prototype_117093/` : `equipes.parquet`, `equipes_planche.jpg` (une vignette par trajectoire, rangées par classe), `equipes.mp4` et `equipes_apercu.jpg`, `resume_equipes.json`.
+
+### Méthode
+
+1. **Couleur d'une détection** : bande entre 15 % et 50 % de la hauteur de la boîte, au centre de la largeur, sans les pixels de pelouse (teinte verte). On prend la couleur médiane en Lab, une image sur 5.
+2. **Couleur d'une trajectoire** : médiane de ses détections.
+3. **Premier tri** : K-means à 2 groupes (écrit avec numpy, sans scikit-learn), pondéré par la durée des trajectoires. La luminosité L compte 0,35 fois moins que la teinte (a, b). Au-delà d'une distance de 23, une trajectoire n'est dans aucune équipe.
+4. **Affinage** : distance mesurée en « écarts typiques » de chaque équipe, canal par canal (médiane et écart absolu médian). Au-delà de 3,5 écarts typiques, la trajectoire est un gardien ou un arbitre.
+5. **Gardien ou arbitre** : une trajectoire hors équipe près d'un but (moins de 20 m de la ligne, hors des couloirs) est un gardien, rattaché à l'équipe qui défend ce but. L'équipe A est celle dont les joueurs sont en moyenne le plus à gauche. Sinon, c'est un arbitre, ou un arbitre assistant s'il reste à moins de 6 m d'une ligne de touche.
+
+### Résultats (30 s)
+
+| Classe | Trajectoires | Présents sur une image type |
+|---|---|---|
+| Équipe A, joueurs (bleu) | 15 | 10 |
+| Équipe A, gardien (jaune) | 1 | 1 |
+| Équipe B, joueurs (blanc) | 11 | 10 |
+| Équipe B, gardien (rouge) | 1 | 1 |
+| Arbitre (noir) | 1 | 1 |
+| Arbitres assistants | 4 | 1 |
+
+- **33 trajectoires sur 33 bien classées**, d'après la planche de vignettes. Les annotations du clip ne contiennent pas les équipes (elles sont dans `gsr/`, 2,7 Go par mi-temps, non téléchargé) : la vérification est visuelle.
+- Trois des quatre « arbitres assistants » sont des silhouettes floues et sombres le long de la touche du fond, très déformées par le bord du panorama. C'est probablement le second arbitre assistant.
+- Temps : environ 7 s pour 30 s de vidéo, sans la vidéo annotée.
+
+### Ce qui a été corrigé en route
+
+1. **Seuil unique en Lab** : 8 joueurs classés « arbitre ». Le blanc varie énormément en luminosité selon l'ombre et le soleil (L de 145 à 245), le bleu beaucoup moins.
+2. **Luminosité réduite (× 0,35)** : tous les joueurs en blanc retrouvés, mais l'arbitre assistant en noir et une silhouette floue passaient dans l'équipe bleue.
+3. **Distance en écarts typiques par équipe** : chaque équipe tolère sa propre variation. Le premier tri doit rester assez strict pour calculer cette variation sur des joueurs sûrs.
+
+**Limite : le seuil du premier tri est sensible.** Sur ce clip, seules les valeurs de 22 à 24 classent tout correctement : à 21 ou moins, deux joueurs en blanc à l'ombre deviennent « arbitre » ; à 25, l'arbitre assistant passe dans l'équipe bleue. Il faudra valider sur d'autres clips, avec les équipes de `gsr/` comme corrigé.
+
+### La couleur détecte les échanges d'identifiant, mais avec du bruit
+
+Pour chaque joueur de champ, on regarde à chaque image si la couleur correspond à l'équipe de sa trajectoire (« pureté »). La pureté médiane est de 83 %, et les désaccords forment des **blocs continus**. Comparaison avec la vraie identité des annotations :
+
+| Trajectoire | Couleur image par image | Vraie identité (annotations) | Conclusion |
+|---|---|---|---|
+| 18 (bleu) | bleu, puis blanc sur le dernier tiers | joueur 19, puis joueur 14 | vrai échange, bien détecté |
+| 13 (bleu) | blanc au début, puis bleu | joueur 14, puis joueur 4 | vrai échange, bien détecté |
+| 45 (blanc) | bleu au début, puis blanc | joueur 4, puis joueur 14 | vrai échange, bien détecté |
+| 2, 10, 12 (blanc) | blocs « bleus » par moments | un seul joueur du début à la fin | fausses alertes : blanc à l'ombre |
+
+La couleur est donc **fiable par trajectoire** et **utile pour repérer les échanges entre adversaires**, mais trop bruitée image par image pour couper une trajectoire sans précaution. Accord image par image selon la taille du joueur : 77 % sous 45 px de haut, 89 % entre 60 et 80 px.
+
+Prochaine étape : couper une trajectoire quand sa couleur bascule durablement, avec lissage et marge de confiance, puis recoller les morceaux (même équipe, même endroit, juste après), et mesurer le gain avec `evaluer()` du prototype.
+
 ## Données du dépôt officiel (accès accepté)
 
 Ces annotations ne servent pas au produit, qui ne reçoit que la vidéo du client. Elles servent de **corrigé** : on fait tourner notre pipeline sur la vidéo, puis on compare automatiquement avec ces données pour mesurer la précision de chaque étape. Cela remplace l'annotation manuelle de matchs de référence prévue dans [02-architecture-technique.md](02-architecture-technique.md).

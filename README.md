@@ -2,7 +2,7 @@
 
 **Objectif :** à partir de la vidéo d'un match de football filmé en caméra tactique, produire automatiquement **un clip par joueur pour chacune de ses actions avec le ballon**, de quelques secondes avant la réception jusqu'à la passe, au tir ou à la perte de balle.
 
-**État :** prototype de recherche. Aujourd'hui, le code **détecte et suit les joueurs** sur un extrait de vidéo. Il ne produit **pas encore de clips** : équipes, ballon, possession, actions et montage restent à faire.
+**État :** prototype de recherche. Aujourd'hui, le code **détecte et suit les joueurs** sur un extrait de vidéo et **les range par équipe**. Il ne produit **pas encore de clips** : ballon, possession, actions et montage restent à faire.
 
 La documentation détaillée est dans [docs/](docs/), et l'état d'avancement dans [docs/06-etat-et-prochaines-etapes.md](docs/06-etat-et-prochaines-etapes.md).
 
@@ -12,7 +12,7 @@ La documentation détaillée est dans [docs/](docs/), et l'état d'avancement da
 |---|---|---|
 | 1 | Calibration du terrain (pixels → mètres) | ⚠️ Partiel : utilise les points clés **fournis par le dataset**. La calibration automatique n'existe pas encore |
 | 2 | Détection des joueurs (YOLO) et suivi (ByteTrack) | ✅ Prototype sur 30 s |
-| 3 | Équipes par la couleur des maillots, numéros par OCR, ré-identification | ❌ À faire |
+| 3 | Équipes par la couleur des maillots, numéros par OCR, ré-identification | ⚠️ Partiel : équipes, gardiens et arbitres classés. Correction du suivi par la couleur, OCR et Re-ID à faire |
 | 4 | Détection du ballon et de la possession, découpe des actions | ❌ À faire |
 | 5 | Vérification des clips douteux par règles, puis par un LLM vision | ❌ À faire |
 | 6 | Montage d'une vidéo par joueur (ffmpeg) | ❌ À faire |
@@ -31,16 +31,22 @@ Clip `117093` de SoccerTrack v2, 30 s (750 images), comparé aux annotations de 
 | Changements d'identifiant (22 joueurs) | 20 |
 | Temps de calcul (Mac, MPS) | 0,15 à 0,25 s par image |
 
-Le point faible est **l'identité** : des échanges quand les joueurs se croisent, surtout au fond du terrain. Analyse complète : [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
+Le point faible est **l'identité** : des échanges quand les joueurs se croisent, surtout au fond du terrain.
+
+**Équipes** : sur les mêmes 30 s, les 33 trajectoires sont bien classées (vérification visuelle) : équipe A (bleu), équipe B (blanc), les deux gardiens, l'arbitre et les arbitres assistants. On compte 10 joueurs de champ et 1 gardien par équipe sur une image type.
+
+Analyse complète : [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
 
 ## Installation
 
-Les scripts utilisent `device="mps"` en dur : ils tournent **uniquement sur un Mac Apple Silicon**. Testé avec Python 3.9.6.
+Les scripts de détection utilisent `device="mps"` en dur : ils tournent **uniquement sur un Mac Apple Silicon**. Testé avec Python 3.9.6, celui du système macOS.
 
 ```bash
-python3 -m venv .venv
+/usr/bin/python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
+
+Utilise bien `/usr/bin/python3` : si `python3` pointe vers un Python Homebrew récent (3.14 par exemple), `torch==2.8.0` ne s'installe pas.
 
 - ffmpeg est fourni par le paquet `imageio-ffmpeg`, sans installation système.
 - `scipy`, utilisé pour la calibration, est installé avec `ultralytics`.
@@ -87,6 +93,24 @@ Sorties dans le dossier `--sortie` :
 - `resume.json` : erreur de calibration, mesures de précision et temps de calcul.
 
 Compter 2 à 3 minutes pour 30 s de vidéo.
+
+### `scripts/equipes.py` : équipes, gardiens et arbitres
+
+À lancer après `prototype_suivi.py`, depuis la racine du dépôt. Il lit `trajectoires.parquet` dans le dossier de sortie du prototype.
+
+```bash
+.venv/bin/python -I scripts/equipes.py \
+    --video data/raw/soccertrack_v2/videos/117093.mp4 \
+    --dossier data/output/prototype_117093
+```
+
+Sorties dans le même dossier :
+- `equipes.parquet` : équipe, rôle (joueur, gardien, arbitre, arbitre assistant), couleur et pureté de chaque trajectoire ;
+- `equipes_planche.jpg` : une vignette par trajectoire, rangées par classe, pour vérifier d'un coup d'œil ;
+- `equipes.mp4` et `equipes_apercu.jpg` : vidéo annotée (bleu pour l'équipe A, rouge pour l'équipe B, jaune pour les arbitres) ;
+- `resume_equipes.json` : couleurs des équipes, comptes par classe.
+
+`--sans-video` évite le rendu vidéo : il faut alors environ 7 s pour 30 s de match. Le seuil du premier tri (`--seuil-autre`, 23 par défaut) est sensible : voir l'analyse dans [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
 
 ### `scripts/test_detection.py` : comparaison des réglages YOLO
 

@@ -24,6 +24,7 @@ Un SaaS où l'utilisateur uploade une vidéo de match de football (caméra tacti
 | [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) | Analyse de la vidéo SoccerTrack v2, premier test YOLO, plan d'analyse |
 | [scripts/test_detection.py](scripts/test_detection.py) | Compare plusieurs réglages de YOLO sur une image, par rapport aux annotations |
 | [scripts/prototype_suivi.py](scripts/prototype_suivi.py) | Prototype : calibration, détection, filtre du terrain, suivi ByteTrack, vidéo annotée, évaluation |
+| [scripts/equipes.py](scripts/equipes.py) | Équipes, gardiens et arbitres par la couleur des maillots, à partir des trajectoires du prototype |
 | [README.md](README.md) | Présentation du dépôt GitHub, installation, lancement du prototype |
 
 ## Organisation des dossiers (non versionnés)
@@ -55,7 +56,7 @@ Un SaaS où l'utilisateur uploade une vidéo de match de football (caméra tacti
 ## Environnement technique
 
 - Mac **Apple M5 Pro** (arm64) : PyTorch peut utiliser le GPU via MPS.
-- Python système **3.9.6**. Environnement virtuel du projet : `.venv/`, utilisable avec `.venv/bin/python` et `.venv/bin/hf`.
+- Python système **3.9.6** (`/usr/bin/python3`). Sur certains Mac, `python3` pointe vers un Python Homebrew plus récent (3.14) avec lequel torch 2.8 ne s'installe pas : créer le `.venv` avec `/usr/bin/python3 -m venv .venv`. Environnement virtuel du projet : `.venv/`, utilisable avec `.venv/bin/python` et `.venv/bin/hf`.
   - Paquets installés : voir [requirements.txt](requirements.txt). Les principaux sont `torch` 2.8.0 (MPS testé et fonctionnel), `ultralytics` 8.4.226, `supervision` 0.29.1, `opencv-python`, `imageio-ffmpeg`, `pandas`, `pyarrow`, `huggingface_hub` 1.8.0 (commande `hf`) et `SoccerNet`.
   - Python 3.9 bloque certaines versions récentes (par exemple `huggingface_hub` 2.x). Si une bibliothèque demande un Python plus récent, recréer le `.venv` en Python 3.11 ou plus avec `uv` (déjà installé dans `~/.local/bin/uv`).
 - **ffmpeg** : il n'y a ni Homebrew ni ffmpeg système. On utilise le binaire fourni par `imageio-ffmpeg` (ffmpeg 7.1), dont le chemin s'obtient avec `imageio_ffmpeg.get_ffmpeg_exe()`.

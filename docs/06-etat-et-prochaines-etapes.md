@@ -30,7 +30,9 @@ Claude ne peut pas faire ces étapes à sa place :
 1. [x] Installer ffmpeg et les dépendances de vision : `imageio-ffmpeg` (ffmpeg 7.1), `ultralytics`, `supervision`, `torch` avec MPS, `opencv-python`, `pandas` et `pyarrow`. Versions dans [requirements.txt](../requirements.txt).
 2. [x] Télécharger une première vidéo dans `data/raw/` : fait, clip SoccerTrack v2 `117093`.
 3. [x] Prototype de détection et de suivi sur 30 s ([scripts/prototype_suivi.py](../scripts/prototype_suivi.py)) : 98,3 % des joueurs détectés, 2,2 personnes en trop par image, 89,7 % de rappel d'identité, 20 changements d'identifiant (marge de 6 m). Détails dans [07-analyse-video-test.md](07-analyse-video-test.md). Vidéo : `data/output/prototype_117093/suivi.mp4`.
-4. [ ] **Séparation des équipes par la couleur des maillots (K-means)**, puis utilisation de la couleur pour corriger le suivi : écarter l'arbitre, interdire les échanges entre équipes, recoller les morceaux de trajectoire.
+4. Équipes par la couleur des maillots, puis correction du suivi :
+   - [x] **Classement des trajectoires** ([scripts/equipes.py](../scripts/equipes.py)) : équipe A, équipe B, gardiens, arbitre, arbitres assistants. Sur 30 s, les 33 trajectoires sont bien classées (vérification visuelle) et on compte 10 joueurs de champ + 1 gardien par équipe sur une image type. Détails dans [07-analyse-video-test.md](07-analyse-video-test.md).
+   - [ ] **Corriger le suivi avec la couleur** : couper une trajectoire quand sa couleur bascule durablement d'une équipe à l'autre (échange d'identifiant), puis recoller les morceaux. La couleur image par image est bruitée (maillot blanc à l'ombre) : il faut lisser et exiger un bloc long avant de couper.
 5. [ ] Détection de la possession et découpe des actions, puis montage ffmpeg d'une vidéo par identifiant de suivi.
 6. [ ] OCR des numéros et Re-ID pour passer de « identifiant de suivi » à « joueur réel ».
 7. [ ] Mesure de la précision avec les annotations de SoccerTrack.
@@ -48,3 +50,5 @@ Claude ne peut pas faire ces étapes à sa place :
 | 2026-12-03 | `hf auth login` fait. Petits fichiers du dépôt officiel dans `data/raw/soccertrack_v2_officiel/` (actions, ballon, calibration). Prototype de suivi sur 30 s |
 | 2026-12-03 | Correction : marge du filtre grossier portée de 2 à 6 m (un joueur parti chercher le ballon pour une touche changeait d'identifiant). Vidéo de 30 s refaite |
 | 2026-12-04 | Mise à jour de la documentation, ajout d'un README, premier commit git et push sur GitHub |
+| 2026-12-04 | Nouveau Mac : clone du dépôt, `.venv` recréé avec le Python 3.9.6 du système (`/usr/bin/python3` ; le `python3` par défaut est en 3.14, incompatible avec torch 2.8). Prototype de suivi relancé : mêmes résultats |
+| 2026-12-04 | Équipes par la couleur des maillots (`scripts/equipes.py`) : 33 trajectoires sur 33 bien classées sur 30 s |
