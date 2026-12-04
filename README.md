@@ -1,44 +1,73 @@
 # score-foot
 
-À partir de la vidéo d'un match de football filmé en caméra tactique, produire automatiquement **un clip par joueur pour chacune de ses actions avec le ballon**, depuis quelques secondes avant la réception jusqu'à la passe, au tir ou à la perte de balle.
+**Objectif :** à partir de la vidéo d'un match de football filmé en caméra tactique, produire automatiquement **un clip par joueur pour chacune de ses actions avec le ballon**, de quelques secondes avant la réception jusqu'à la passe, au tir ou à la perte de balle.
 
-Projet en phase de prototype. La documentation détaillée est dans [docs/](docs/), et l'état d'avancement dans [docs/06-etat-et-prochaines-etapes.md](docs/06-etat-et-prochaines-etapes.md).
+**État :** prototype de recherche. Aujourd'hui, le code **détecte et suit les joueurs** sur un extrait de vidéo. Il ne produit **pas encore de clips** : équipes, ballon, possession, actions et montage restent à faire.
 
-## Principe
+La documentation détaillée est dans [docs/](docs/), et l'état d'avancement dans [docs/06-etat-et-prochaines-etapes.md](docs/06-etat-et-prochaines-etapes.md).
 
-Pipeline de vision par ordinateur déterministe :
+## Pipeline prévu
 
-1. calibration du terrain (passage des pixels aux mètres) ;
-2. détection des joueurs (YOLO) et suivi (ByteTrack) ;
-3. équipes par la couleur des maillots, numéros par OCR, ré-identification ;
-4. détection du ballon et de la possession, puis découpe des actions ;
-5. vérification des clips douteux par règles, puis par un LLM vision ;
-6. montage d'une vidéo par joueur (ffmpeg).
+| # | Étape | État |
+|---|---|---|
+| 1 | Calibration du terrain (pixels → mètres) | ⚠️ Partiel : utilise les points clés **fournis par le dataset**. La calibration automatique n'existe pas encore |
+| 2 | Détection des joueurs (YOLO) et suivi (ByteTrack) | ✅ Prototype sur 30 s |
+| 3 | Équipes par la couleur des maillots, numéros par OCR, ré-identification | ❌ À faire |
+| 4 | Détection du ballon et de la possession, découpe des actions | ❌ À faire |
+| 5 | Vérification des clips douteux par règles, puis par un LLM vision | ❌ À faire |
+| 6 | Montage d'une vidéo par joueur (ffmpeg) | ❌ À faire |
 
-Voir [docs/02-architecture-technique.md](docs/02-architecture-technique.md).
+Détails : [docs/02-architecture-technique.md](docs/02-architecture-technique.md).
 
-## État actuel
+## Résultats actuels
 
-Les étapes 1 et 2 sont prototypées sur un clip de test de 30 s : 98 % des joueurs détectés, et 90 % du temps chaque joueur garde le même identifiant. Résultats et analyse dans [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
+Clip `117093` de SoccerTrack v2, 30 s (750 images), comparé aux annotations de référence (IoU ≥ 0,5) :
+
+| Mesure | Résultat |
+|---|---|
+| Joueurs détectés (rappel) | 98,3 % |
+| Personnes en trop par image (surtout les arbitres) | 2,2 |
+| Rappel d'identité (part du temps où chaque joueur garde son identifiant principal) | 89,7 % |
+| Changements d'identifiant (22 joueurs) | 20 |
+| Temps de calcul (Mac, MPS) | 0,15 à 0,25 s par image |
+
+Le point faible est **l'identité** : des échanges quand les joueurs se croisent, surtout au fond du terrain. Analyse complète : [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
 
 ## Installation
 
-Testé sur Mac Apple Silicon, Python 3.9, avec le GPU via MPS.
+Les scripts utilisent `device="mps"` en dur : ils tournent **uniquement sur un Mac Apple Silicon**. Testé avec Python 3.9.6.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-ffmpeg est fourni par le paquet `imageio-ffmpeg`.
+- ffmpeg est fourni par le paquet `imageio-ffmpeg`, sans installation système.
+- `scipy`, utilisé pour la calibration, est installé avec `ultralytics`.
+- Les poids YOLO (`yolo11s.pt`, `yolo11m.pt`) se téléchargent automatiquement au premier lancement, dans le dossier courant. Lance donc les scripts depuis `models/`.
 
 ## Données de test
 
-Le projet utilise **SoccerTrack v2** (licence CC BY 4.0) : des matchs universitaires filmés par une caméra panoramique fixe. Voir [docs/05-ressources-donnees.md](docs/05-ressources-donnees.md) pour le téléchargement. Les vidéos et les annotations ne sont pas incluses dans ce dépôt.
+Le projet utilise **SoccerTrack v2** (licence CC BY 4.0) : des matchs universitaires filmés par une caméra panoramique fixe, en 4096×1080 à 25 fps. Les vidéos et les annotations **ne sont pas dans ce dépôt**.
+
+1. Vidéo et boîtes de suivi de référence, depuis le miroir public :
+   ```bash
+   .venv/bin/hf download trackbench/soccertrack_v2 videos/117093.mp4 annotations/boxes.parquet \
+       --repo-type dataset --local-dir data/raw/soccertrack_v2
+   ```
+2. Points clés du terrain (nécessaires pour la calibration), depuis le dépôt officiel. Il est **à accès restreint** : il faut accepter ses conditions sur Hugging Face, puis se connecter avec `hf auth login`.
+   ```bash
+   .venv/bin/hf download atomscott/soccertrack-v2 raw/117093/117093_keypoints.json \
+       --repo-type dataset --local-dir data/raw/soccertrack_v2_officiel
+   ```
+
+Autres jeux de données et liste complète des fichiers : [docs/05-ressources-donnees.md](docs/05-ressources-donnees.md).
 
 > SoccerTrack v2, Atom Scott et al., [arXiv:2508.01802](https://arxiv.org/abs/2508.01802). Données : [huggingface.co/datasets/atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2).
 
-## Lancer le prototype de suivi
+## Scripts
+
+### `scripts/prototype_suivi.py` : détection, suivi et évaluation
 
 ```bash
 mkdir -p models && cd models
@@ -49,4 +78,24 @@ mkdir -p models && cd models
     --gt ../data/raw/soccertrack_v2/annotations/boxes.parquet --sequence 117093
 ```
 
-Sorties : `suivi.mp4` (vidéo annotée), `trajectoires.parquet` (positions en pixels et en mètres), `resume.json` (mesures de précision et temps de calcul).
+Options utiles : `--modele` (par défaut `yolo11m.pt`), `--imgsz` (par défaut 4096, la pleine résolution), `--marge` (par défaut 6 m de tolérance au-delà des lignes). Sans `--gt`, le script ne fait pas d'évaluation.
+
+Sorties dans le dossier `--sortie` :
+- `suivi.mp4` : vidéo annotée, avec les joueurs gardés en couleur et les personnes écartées en gris ;
+- `apercu_milieu.jpg` : une image du milieu de l'extrait ;
+- `trajectoires.parquet` : positions en pixels et en mètres de chaque trajectoire ;
+- `resume.json` : erreur de calibration, mesures de précision et temps de calcul.
+
+Compter 2 à 3 minutes pour 30 s de vidéo.
+
+### `scripts/test_detection.py` : comparaison des réglages YOLO
+
+Compare `yolo11s` et `yolo11m` à plusieurs résolutions et en tuiles, sur une seule image, par rapport aux 22 joueurs annotés.
+
+```bash
+mkdir -p ../data/output/analyse_117093   # depuis models/
+../.venv/bin/python -I ../scripts/test_detection.py \
+    ../data/raw/soccertrack_v2/videos/117093.mp4 \
+    ../data/raw/soccertrack_v2/annotations/boxes.parquet 117093 3000 \
+    ../data/output/analyse_117093
+```
