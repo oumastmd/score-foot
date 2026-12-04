@@ -35,6 +35,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [src/scorefoot/](src/scorefoot/) | Le paquet : `geometrie`, `detection`, `suivi`, `equipes`, `evaluation`, `etapes`, `visu`, `config`, `schemas`, `manifest`, `regression`, `donnees`, `cli` |
 | [src/scorefoot/cli.py](src/scorefoot/cli.py) | Commande unique `scorefoot` : `suivi`, `equipes`, `correction`, `pipeline`, `regression`, `telecharger` |
 | [tests/regression/](tests/regression/) | Données de test (`donnees.json`, empreintes) et **référence de non-régression** (`reference.json`) |
+| [scripts/kaggle/](scripts/kaggle/) | Banc d'essai des détecteurs, identique sur le Mac et sur Kaggle : `preparer_banc.py` (dataset privé et notebook dans `data/kaggle/`), `banc_detecteurs.py` |
 | [scripts/test_detection.py](scripts/test_detection.py) | Recherche : compare plusieurs réglages de YOLO sur une image (hors du paquet) |
 | [README.md](README.md) | Présentation du dépôt GitHub, installation, lancement du prototype |
 

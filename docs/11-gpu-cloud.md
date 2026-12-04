@@ -21,6 +21,21 @@ Affiner RF-DETR Medium sur des tuiles de SoccerTrack v2 (quelques milliers d'ima
 | **OVHcloud** (France) | Cloud européen | L40S ≈ 0,70 à 1,80 €, H100 ≈ 2,99 $ à 3,33 € | Européen, trafic sortant inclus | Prix très variables selon les sources |
 | **Hetzner** (Allemagne) | Serveur au mois | RTX 4000 Ada ≈ 184 €/mois | Bon marché en continu | Pas de location à l'heure ; carte trop modeste |
 
+## Mesure réelle : Kaggle face au Mac (4 décembre 2026)
+
+Même banc d'essai sur les deux machines : 50 images (10 par extrait de référence), même code ([scripts/kaggle/banc_detecteurs.py](../scripts/kaggle/banc_detecteurs.py), préparé par [scripts/kaggle/preparer_banc.py](../scripts/kaggle/preparer_banc.py)). Sur Kaggle : dataset privé `score-foot-banc-detecteurs`, notebook privé `score-foot-banc-detecteurs-gpu`, lancé par l'outil `kaggle` et suivi par le serveur MCP.
+
+| Détecteur | Rappel Mac | Rappel Kaggle | Temps / image Mac (M5 Pro, MPS) | Temps / image Kaggle (Tesla T4, CUDA) |
+|---|---|---|---|---|
+| RF-DETR Medium, tuiles 1088, float32 | 98,9 % | 98,9 % | 0,72 s | 0,74 s |
+| **RF-DETR Medium, tuiles 1088, float16** | 98,9 % | 98,8 % | 0,32 s | **0,23 s** |
+| YOLO11m, 4096 px (AGPL, référence) | 97,7 % | 97,7 % | **0,18 s** | 0,37 s |
+
+- **Les résultats sont identiques** sur les deux machines (à 0,1 point près en float16) : le code se transporte sans surprise.
+- **RF-DETR en float16 est 27 % plus rapide sur le T4** que sur le Mac. YOLO, lui, est 2 fois plus rapide sur le Mac.
+- Durée totale du notebook : environ 3 min 30 de GPU (installation et téléchargement des poids compris), sur un quota de 30 h par semaine.
+- **Conclusion** : le GPU gratuit de Kaggle n'est pas plus puissant que le Mac pour la simple détection. Son intérêt est **l'entraînement** (CUDA, la voie normale de RF-DETR) et le fait de **libérer le Mac** pendant les longs calculs (matchs complets).
+
 ## Coût estimé d'un entraînement
 
 | Configuration | Prix / h | 5 h d'entraînement | 20 essais de réglage |
