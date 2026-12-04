@@ -3,6 +3,10 @@
     "hf-mcp-server": {
       "type": "http",
       "url": "https://huggingface.co/mcp?login"
+    },
+    "kaggle": {
+      "type": "http",
+      "url": "https://www.kaggle.com/mcp"
     }
   }
 }
