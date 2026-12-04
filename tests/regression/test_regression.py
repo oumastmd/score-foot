@@ -9,6 +9,8 @@ import json
 import pytest
 
 from scorefoot import regression
+from scorefoot.config import charger_config
+from scorefoot.etapes.suivi import fichier_cache
 
 pytestmark = pytest.mark.regression
 
@@ -17,7 +19,7 @@ def extraits_prets():
     manquants = [
         x.nom
         for x in map(regression.Extrait.depuis_texte, regression.EXTRAITS)
-        if not (x.video.exists() and x.points_cles.exists() and (x.dossier / "detections.parquet").exists())
+        if not (x.video.exists() and x.points_cles.exists() and fichier_cache(charger_config(), x.dossier).exists())
     ]
     return manquants
 

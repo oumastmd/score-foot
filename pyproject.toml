@@ -20,6 +20,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Détecteur du produit : RF-DETR, Apache 2.0 (tailles Nano à Large uniquement).
+detection = [
+    "rfdetr==1.13.0",          # Apache 2.0 ; dépend de pydantic (MIT), pillow (MIT-CMU), requests (Apache 2.0),
+                               # tqdm (MPL-2.0 et MIT, usage sans modification : sans obligation), pyDeprecate (Apache 2.0)
+    "torch==2.8.0",            # BSD
+    "torchvision==0.23.0",     # BSD
+]
 # ⚠️ Recherche locale uniquement : Ultralytics est sous AGPL-3.0, interdit dans le produit.
 recherche = [
     "ultralytics==8.4.226",    # AGPL-3.0

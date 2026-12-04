@@ -22,10 +22,17 @@ class Terrain:
 
 @dataclass(frozen=True)
 class Detection:
-    modele: str
-    taille_image: int
+    moteur: str
     confiance_min: float
     peripherique: str
+    modele: str
+    taille_image: int
+    rfdetr_taille: str
+    rfdetr_hauteur: int
+    rfdetr_largeur: int
+    rfdetr_tuile_px: int
+    rfdetr_tuile_chevauchement_px: int
+    rfdetr_demi_precision: bool
 
 
 @dataclass(frozen=True)

@@ -66,7 +66,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 ## Environnement technique
 
 - Mac **Apple M5 Pro** (arm64) : PyTorch peut utiliser le GPU via MPS.
-- **Python 3.12** (Homebrew : `/opt/homebrew/bin/python3.12`). Environnement du projet : `.venv/`, créé avec `python3.12 -m venv .venv` puis `.venv/bin/pip install -e ".[recherche,dev]"`. Commandes : `.venv/bin/scorefoot`, `.venv/bin/hf`, `.venv/bin/pytest`, `.venv/bin/ruff`.
+- **Python 3.12** (Homebrew : `/opt/homebrew/bin/python3.12`). Environnement du projet : `.venv/`, créé avec `python3.12 -m venv .venv` puis `.venv/bin/pip install -e ".[detection,recherche,dev]"`. Commandes : `.venv/bin/scorefoot`, `.venv/bin/hf`, `.venv/bin/pytest`, `.venv/bin/ruff`.
   - Dépendances épinglées dans [pyproject.toml](pyproject.toml). Le cœur (`numpy`, `pandas`, `scipy`, `opencv-python`, `supervision`, `pyarrow`, `imageio-ffmpeg`) n'a que des licences permissives. L'option `recherche` ajoute `ultralytics` (AGPL) et `torch` ; l'option `dev` ajoute `pytest`, `ruff` et `huggingface_hub`.
   - Passage de Python 3.9 à 3.12 le 4 décembre 2026, avec résultats identiques à l'octet près sur les 5 extraits de référence.
 - **ffmpeg** : il n'y a ni Homebrew ni ffmpeg système. On utilise le binaire fourni par `imageio-ffmpeg` (ffmpeg 7.1), dont le chemin s'obtient avec `imageio_ffmpeg.get_ffmpeg_exe()`.

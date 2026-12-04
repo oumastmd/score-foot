@@ -28,7 +28,7 @@ Le code **détecte et suit les joueurs** sur un extrait de vidéo, **les range p
 | Étape du pipeline | État |
 |---|---|
 | Calibration du terrain (pixels → mètres) | ⚠️ Avec les points clés **fournis par le dataset** ; calibration automatique à faire |
-| Détection des joueurs et suivi | ✅ YOLO11 (à remplacer) + ByteTrack |
+| Détection des joueurs et suivi | ✅ YOLO11 par défaut (à remplacer) ou RF-DETR (`moteur = "rfdetr"`), + ByteTrack |
 | Équipes, gardiens, arbitres par la couleur des maillots | ⚠️ Exact sur 1 extrait sur 5, proche sur 2, faux sur 2 ; à fiabiliser |
 | Correction du suivi par la couleur (découpe, recollage) | ✅ Améliore l'IDF1 sur 4 extraits sur 5 |
 | Ballon, possession, découpe des actions | ❌ À faire |
@@ -41,7 +41,7 @@ Refonte du code ([docs/10-plan-refonte.md](docs/10-plan-refonte.md)) :
 | 0 | Données de test vérifiées, cache des détections, non-régression | ✅ |
 | 1 | Paquet `scorefoot` en Python 3.12, configuration, contrats de données, traçabilité | ✅ |
 | 2 | Tests unitaires, intégration, non-régression dans pytest | ✅ |
-| 3 | Remplacer YOLO11 (AGPL) par RF-DETR (Apache 2.0), et le tracker | ⏳ Prochaine étape |
+| 3 | Remplacer YOLO11 (AGPL) par RF-DETR (Apache 2.0), et le tracker | ⏳ En cours : RF-DETR intégré, équivalent en moyenne mais pas encore au niveau sur tous les extraits |
 | 4 | Fiabiliser les équipes et le suivi sur tous les extraits | À faire |
 
 ## Résultats actuels
@@ -73,10 +73,10 @@ Mac Apple Silicon (la détection utilise le GPU du Mac, réglage `peripherique =
 git clone git@github.com:oumastmd/score-foot.git
 cd score-foot
 python3.12 -m venv .venv
-.venv/bin/pip install -e ".[recherche,dev]"
+.venv/bin/pip install -e ".[detection,recherche,dev]"
 ```
 
-- Le cœur du paquet n'a que des dépendances à licence permissive. `recherche` ajoute Ultralytics YOLO (⚠️ AGPL-3.0, recherche uniquement) et PyTorch ; `dev` ajoute pytest, ruff et l'outil `hf`.
+- Le cœur du paquet n'a que des dépendances à licence permissive. `detection` ajoute RF-DETR (Apache 2.0) et PyTorch ; `recherche` ajoute Ultralytics YOLO (⚠️ AGPL-3.0, recherche uniquement) ; `dev` ajoute pytest, ruff et l'outil `hf`.
 - Versions épinglées dans [pyproject.toml](pyproject.toml).
 - ffmpeg est fourni par le paquet `imageio-ffmpeg`, sans installation système.
 - Les poids YOLO se téléchargent automatiquement dans `models/` au premier lancement.
@@ -108,7 +108,7 @@ Sorties dans le dossier :
 
 | Fichier | Étape | Contenu |
 |---|---|---|
-| `detections.parquet` + `.json` | suivi | Détections brutes en cache, avec les réglages qui les ont produites. `--recalculer` relance la détection |
+| `detections_<modèle>.parquet` + `.json` | suivi | Détections brutes en cache (un fichier par détecteur), avec les réglages qui les ont produites. `--recalculer` relance la détection |
 | `trajectoires.parquet` | suivi | Positions en pixels et en mètres de chaque trajectoire |
 | `resume.json` | suivi | Erreur de calibration, mesures de précision, temps de calcul |
 | `suivi.mp4`, `apercu_milieu.jpg` | suivi | Vidéo annotée : joueurs gardés en couleur, personnes écartées en gris |
@@ -153,7 +153,9 @@ Un paquet Python, `src/scorefoot/`, et une seule commande : `scorefoot`. Archite
 | `src/scorefoot/schemas.py` | Contrats de données vérifiés entre les étapes |
 | `src/scorefoot/manifest.py` | `manifest.json` : code, réglages, versions et entrées de chaque exécution |
 | `src/scorefoot/regression.py`, `donnees.py`, `cli.py` | Non-régression, téléchargement des données, ligne de commande |
-| `scripts/test_detection.py` | Recherche ponctuelle, hors du paquet : compare des réglages de YOLO sur une image |
+| `scripts/comparer_detecteurs.py` | Recherche : compare des détecteurs (YOLO, RF-DETR en image entière ou en tuiles) sur 50 images : rappel, détections en plus, temps |
+| `scripts/video_validation.py` | Vidéo de contrôle du suivi : chaque changement d'identifiant entouré en rouge, planche avant/après, liste horodatée |
+| `scripts/test_detection.py` | Recherche : compare des réglages de YOLO sur une image |
 
 ## Documentation
 

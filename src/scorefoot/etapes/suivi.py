@@ -1,6 +1,6 @@
 """Étape « suivi » : détection (ou cache), filtre du terrain, ByteTrack, filtre des trajectoires.
 
-Sorties dans le dossier : detections.parquet (+ .json), trajectoires.parquet, resume.json,
+Sorties dans le dossier : detections_<modèle>.parquet (+ .json), trajectoires.parquet, resume.json,
 manifest.json, et si demandé suivi.mp4 + apercu_milieu.jpg.
 """
 
@@ -31,9 +31,42 @@ log = logging.getLogger(__name__)
 
 
 def creer_detecteur(cfg: Config) -> Detecteur:
-    from scorefoot.detection.yolo_ultralytics import DetecteurUltralytics
+    if cfg.detection.moteur == "rfdetr":
+        from scorefoot.detection.rfdetr import DetecteurRFDETR
 
-    return DetecteurUltralytics(cfg.detection)
+        return DetecteurRFDETR(cfg.detection)
+    if cfg.detection.moteur == "ultralytics":
+        from scorefoot.detection.yolo_ultralytics import DetecteurUltralytics
+
+        return DetecteurUltralytics(cfg.detection)
+    raise ValueError("Moteur de détection inconnu : %r" % cfg.detection.moteur)
+
+
+def nom_modele(cfg: Config) -> str:
+    """Nom court du détecteur : yolo11m, rfdetr-medium..."""
+    d = cfg.detection
+    return Path(d.modele).stem if d.moteur == "ultralytics" else "rfdetr-" + d.rfdetr_taille
+
+
+def fichier_cache(cfg: Config, dossier) -> Path:
+    """Un cache par détecteur, pour que plusieurs détecteurs puissent coexister dans le même dossier."""
+    return Path(dossier) / ("detections_%s.parquet" % nom_modele(cfg))
+
+
+def reglages_du_cache(cfg: Config, video, frames) -> dict:
+    """Réglages qui identifient un cache de détections : s'ils changent, le cache est refusé."""
+    d = cfg.detection
+    reglages = {"video": Path(video).name, "conf": d.confiance_min, "debut_image": frames[0], "nb_images": len(frames)}
+    if d.moteur == "ultralytics":  # mêmes clés qu'avant l'ajout de RF-DETR : les caches existants restent valides
+        return {**reglages, "modele": Path(d.modele).name, "imgsz": d.taille_image}
+    return {
+        **reglages,
+        "modele": "rfdetr-" + d.rfdetr_taille,
+        "forme": [d.rfdetr_hauteur, d.rfdetr_largeur],
+        "tuile": [d.rfdetr_tuile_px, d.rfdetr_tuile_chevauchement_px],
+        "demi_precision": d.rfdetr_demi_precision,
+        "fusion_tuiles": 2,  # version de la fusion : 2 = boîtes tronquées aux bords intérieurs retirées
+    }
 
 
 def lancer(
@@ -54,7 +87,7 @@ def lancer(
     t0 = time.time()
     sortie = Path(sortie)
     sortie.mkdir(parents=True, exist_ok=True)
-    cache = Path(cache) if cache else sortie / "detections.parquet"
+    cache = Path(cache) if cache else fichier_cache(cfg, sortie)
 
     calib = Calibration.depuis_points_cles(points_cles)
     moy, mx = calib.erreur_validation_croisee()
@@ -71,14 +104,7 @@ def lancer(
     frames = list(range(f0, f0 + int(round(duree_s * fps))))
 
     # Passe 1 : détection (ou lecture du cache), filtre du terrain, suivi.
-    reglages_cache = {
-        "video": Path(video).name,
-        "modele": Path(cfg.detection.modele).name,
-        "imgsz": cfg.detection.taille_image,
-        "conf": cfg.detection.confiance_min,
-        "debut_image": frames[0],
-        "nb_images": len(frames),
-    }
+    reglages_cache = reglages_du_cache(cfg, video, frames)
     detections = None if recalculer else lire_cache(cache, reglages_cache)
     if detections is not None:
         log.info("Détections lues dans le cache %s", cache)
@@ -152,8 +178,8 @@ def lancer(
         "images": len(frames),
         "debut_s": debut_s,
         "duree_s": len(frames) / fps,
-        "modele": Path(cfg.detection.modele).name,
-        "imgsz": cfg.detection.taille_image,
+        "modele": reglages_cache["modele"],
+        "imgsz": reglages_cache.get("imgsz"),
         "marge_m": s.marge_terrain_m,
         "calibration_erreur_moyenne_m": moy,
         "trajectoires_creees": int(pred.track_id.nunique()),

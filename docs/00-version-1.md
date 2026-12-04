@@ -16,7 +16,7 @@ Pas de site web, pas de compte, pas de paiement : la version 1 sert à prouver q
 | # | Fonctionnalité | Sortie | État |
 |---|---|---|---|
 | S1 | Calibration du terrain (pixels → mètres) | conversion pixels ↔ mètres | ⚠️ Avec les points clés fournis par le dataset. À faire : points cliqués par l'utilisateur |
-| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [etapes/suivi.py](../src/scorefoot/etapes/suivi.py), mais avec YOLO11 (AGPL-3.0, interdit dans le produit) : à remplacer, voir [09-licences.md](09-licences.md) |
+| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [etapes/suivi.py](../src/scorefoot/etapes/suivi.py), avec YOLO11 par défaut (AGPL-3.0, interdit dans le produit). RF-DETR (Apache 2.0) disponible, pas encore au niveau sur tous les extraits : voir [07-analyse-video-test.md](07-analyse-video-test.md) |
 | S3 | Équipes, gardiens et arbitres par la couleur des maillots | `equipes.parquet` | ⚠️ [equipes/classement.py](../src/scorefoot/equipes/classement.py) : juste sur le clip 117093, échoue sur 2 matchs sur 3 (voir plus bas) |
 | S4 | Correction du suivi par la couleur (découpe aux échanges, recollage) | `trajectoires_corrigees.parquet` | ⚠️ [suivi/correction.py](../src/scorefoot/suivi/correction.py) : dépend de S3 |
 | S5 | Détection et suivi du ballon | trajectoire du ballon en mètres | ❌ À faire |

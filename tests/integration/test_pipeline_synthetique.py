@@ -128,8 +128,10 @@ def test_correction_une_trajectoire_par_joueur(resultats):
 
 def test_fichiers_et_manifest(resultats):
     sortie, *_ = resultats
-    for nom in ["detections.parquet", "trajectoires.parquet", "equipes.parquet", "trajectoires_corrigees.parquet",
-                "suivi.mp4", "equipes.mp4", "suivi_corrige.mp4", "equipes_planche.jpg"]:  # fmt: skip
+    fichiers = ["detections_yolo11m.parquet", "trajectoires.parquet", "equipes.parquet",
+                "trajectoires_corrigees.parquet", "suivi.mp4", "equipes.mp4", "suivi_corrige.mp4",
+                "equipes_planche.jpg"]  # fmt: skip
+    for nom in fichiers:
         assert (sortie / nom).stat().st_size > 0, nom
     manifest = json.load(open(sortie / "manifest.json"))
     assert set(manifest) == {"suivi", "equipes", "correction"}

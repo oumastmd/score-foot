@@ -175,6 +175,47 @@ Les chiffres du suivi brut diffèrent légèrement de ceux du prototype (89,7 %)
 - **Les échanges entre coéquipiers** ne sont pas corrigés par la couleur. Sur cet extrait, ils sont rares et brefs. Il faudra l'OCR des numéros ou la Re-ID.
 - Sur un match complet, un joueur peut sortir du champ ou être remplacé : le recollage limité à 3 s ne relie pas ces cas.
 
+## Remplacement du détecteur : RF-DETR face à YOLO11 (phase 3, 4 décembre 2026)
+
+YOLO11 (Ultralytics) est sous AGPL-3.0, interdit dans le produit. Candidat : **RF-DETR Medium** (Roboflow, Apache 2.0), pré-entraîné sur COCO. Script de comparaison : [scripts/comparer_detecteurs.py](../scripts/comparer_detecteurs.py).
+
+### Détection seule (50 images, 10 par extrait)
+
+| Configuration | Rappel (IoU ≥ 0,5) | Personnes en plus / image | Temps / image (Mac) |
+|---|---|---|---|
+| YOLO11m, 4096 px (référence) | 97,6 % | 19 | 0,18 s |
+| RF-DETR Medium, image entière (576, 544×2048, 768×2880) | 69 à 72 % | 18 à 32 | 0,05 à 0,43 s |
+| RF-DETR Medium, image entière 1088×4096 | mémoire du GPU dépassée | | |
+| RF-DETR Medium, tuiles de 1088 px, float32 | 98,8 % | 48 | 0,73 s |
+| **RF-DETR Medium, tuiles de 1088 px, float16** | **98,8 %** | 48 | **0,35 s** |
+| RF-DETR Large, tuiles de 1088 px | 98,6 à 98,7 % | 48 | 0,41 à 0,80 s |
+
+- En image entière, RF-DETR réduit trop l'image : les joueurs du fond disparaissent. **Les tuiles sont indispensables.**
+- Le prédicteur optimisé de RF-DETR est figé à sa résolution d'entraînement : il faut créer le modèle directement en 1088 px. La demi-précision divise le temps par 2,1 sans changer le rappel.
+- Le modèle Large n'apporte rien de plus que Medium.
+- Dans RF-DETR, la classe « personne » est la 1 (0 dans YOLO).
+
+### Pipeline complet (5 extraits de 30 s)
+
+Première version : la non-régression refuse (27 mesures dégradées). Cause trouvée : un joueur coupé par le bord d'une tuile y est détecté avec une boîte tronquée, en plus de sa boîte entière dans la tuile voisine (recouvrement trop faible pour la suppression des doublons). Correction : retirer, dans chaque tuile, les boîtes qui touchent un bord intérieur (le chevauchement de 128 px est plus large qu'un joueur). Test unitaire : 2 boîtes sans la correction, 1 avec.
+
+| Extrait | Rappel YOLO → RF-DETR | IDF1 brut | IDF1 corrigé | Changements d'ID (corrigé) | Écart des effectifs |
+|---|---|---|---|---|---|
+| 117093, 0:00 | 98,3 → 98,5 % | 0,863 → **0,869** | 0,974 → 0,885 ❌ | 14 → 33 ❌ | 0 → 4 ❌ |
+| 117093, 2:00 | 92,1 → 91,8 % | 0,704 → **0,711** | 0,868 → 0,849 | 53 → **25** | 2 → 4 |
+| 118575, 0:00 | 88,6 → **86,4 %** ❌ | 0,696 → 0,678 | 0,773 → 0,756 | 44 → 61 | 8 → **4** |
+| 128057, 0:00 | 98,1 → 98,3 % | 0,878 → **0,879** | 0,779 → **0,869** | 7 → 22 | 11 → **4** |
+| 132877, 0:00 | 97,9 → 97,7 % | 0,924 → 0,911 | 0,955 → **0,975** | 12 → 14 | 2 → **0** |
+
+(Rappel ici = joueurs retrouvés **après** le suivi et ses filtres, d'où des valeurs différentes du tableau précédent.)
+
+- **IDF1 corrigé moyen : 0,870 (YOLO) contre 0,867 (RF-DETR)** : équivalent en moyenne, mais très différent selon l'extrait.
+- **Critère de la phase 3 non atteint** : sur 118575, le rappel après suivi baisse de 2,2 points (le critère tolère 1 point), alors que la détection seule y était meilleure (97,7 % contre 95,9 %). Les détections de RF-DETR y sont donc moins bien gardées par le suivi.
+- **Les effectifs par équipe s'améliorent sur 3 extraits** mais se dégradent sur 117093, extrait sur lequel les seuils des équipes avaient été réglés.
+- Deux hypothèses testées et **rejetées** : (1) des scores de confiance mal adaptés au suivi : au seuil de 0,25, RF-DETR garde 99,2 % des joueurs (YOLO 99,1 %) et proportionnellement moins de fausses détections ; (2) des boîtes d'une autre forme : écart à la boîte annotée de 1 à 2 % pour les deux détecteurs.
+
+**Décision provisoire** : RF-DETR est disponible (`moteur = "rfdetr"`), mais YOLO reste le détecteur par défaut et la référence de non-régression tant que RF-DETR n'atteint pas le critère sur tous les extraits. Suite : comparer les trackers de `trackers` (ByteTrack, OC-SORT, BoT-SORT) avec **les deux** détecteurs, puis rendre le classement des équipes robuste (phase 4), au lieu de régler ses seuils pour un seul détecteur.
+
 ## Données du dépôt officiel (accès accepté)
 
 Ces annotations ne servent pas au produit, qui ne reçoit que la vidéo du client. Elles servent de **corrigé** : on fait tourner notre pipeline sur la vidéo, puis on compare automatiquement avec ces données pour mesurer la précision de chaque étape. Cela remplace l'annotation manuelle de matchs de référence prévue dans [02-architecture-technique.md](02-architecture-technique.md).

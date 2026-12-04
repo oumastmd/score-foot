@@ -60,4 +60,5 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 | 2026-12-04 | Phase 0 de la refonte : téléchargement vérifié des données de test, cache des détections (résultats identiques), test de non-régression sur 5 extraits avec référence figée |
 | 2026-12-04 | Phase 1 de la refonte : paquet `scorefoot` en Python 3.12, configuration TOML, contrats de données, `manifest.json`, commande unique. Résultats identiques à l'octet près, détection comprise |
 | 2026-12-04 | Phase 2 de la refonte : 41 tests unitaires, 5 tests d'intégration sur vidéo synthétique, non-régression dans pytest, contrôle par sabotage. Une fragilité du classement trouvée et enregistrée (`xfail`, phase 4) |
+| 2026-12-04 | Phase 3 (en cours) : RF-DETR Medium (Apache 2.0) intégré en tuiles et float16. Équivalent à YOLO en moyenne sur le pipeline complet, mais critère non atteint sur 118575 : YOLO reste par défaut. Vidéo de contrôle des changements d'identifiant |
 | 2026-12-04 | Le projet couvre deux modules : clips par joueur et analyse tactique. Fonctionnalités de la version 1 dans `docs/00-version-1.md`. Coûts et juridique rangés dans `docs/plus-tard/` (version SaaS) |

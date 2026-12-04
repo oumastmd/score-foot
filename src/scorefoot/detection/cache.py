@@ -1,6 +1,6 @@
 """Cache des détections : la détection est l'étape la plus lente, on ne la refait pas.
 
-Le cache (`detections.parquet`) est accompagné de `detections.json`, qui décrit les
+Le cache (`detections_<modèle>.parquet`) est accompagné d'un `.json`, qui décrit les
 réglages qui l'ont produit. Un cache produit avec d'autres réglages est refusé.
 """
 

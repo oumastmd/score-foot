@@ -16,6 +16,7 @@ from pathlib import Path
 
 from scorefoot.config import RACINE, Config
 from scorefoot.etapes import correction, equipes, suivi
+from scorefoot.etapes.suivi import fichier_cache
 
 log = logging.getLogger(__name__)
 
@@ -152,7 +153,7 @@ def executer(cfg: Config, extraits: list[str] | None = None, complet: bool = Fal
     resultats = {}
     for texte in extraits or EXTRAITS:
         x = Extrait.depuis_texte(texte)
-        if not complet and not (x.dossier / "detections.parquet").exists():
+        if not complet and not fichier_cache(cfg, x.dossier).exists():
             raise SystemExit("Pas de cache de détections pour %s : lancer avec --complet." % x.nom)
         print("== %s" % x.nom, flush=True)
         lancer_pipeline(x, cfg, complet)

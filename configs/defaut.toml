@@ -7,10 +7,19 @@ longueur_m = 105.0
 largeur_m = 68.0
 
 [detection]
-modele = "models/yolo11m.pt"     # ⚠️ AGPL-3.0 : recherche uniquement (docs/09-licences.md)
-taille_image = 4096              # px. Pleine résolution : à 640 px, 3 joueurs sur 22 sont trouvés (07-analyse, 3 déc. 2026)
+moteur = "ultralytics"           # "ultralytics" (⚠️ AGPL-3.0, recherche uniquement) ou "rfdetr" (Apache 2.0)
 confiance_min = 0.1              # détections gardées et mises en cache
 peripherique = "mps"             # GPU du Mac
+# Ultralytics YOLO
+modele = "models/yolo11m.pt"
+taille_image = 4096              # px. Pleine résolution : à 640 px, 3 joueurs sur 22 sont trouvés (07-analyse, 3 déc. 2026)
+# RF-DETR (tailles nano, small, medium, large uniquement : les autres ne sont pas sous Apache 2.0)
+rfdetr_taille = "medium"
+rfdetr_hauteur = 0               # image entière redimensionnée (multiples de 32) ; 0 = résolution du modèle
+rfdetr_largeur = 0
+rfdetr_tuile_px = 0              # > 0 : tuiles carrées à leur taille réelle, prioritaire sur hauteur/largeur
+rfdetr_tuile_chevauchement_px = 128
+rfdetr_demi_precision = false   # float16 : environ 2,3 fois plus rapide sur le Mac, scores légèrement différents
 
 [suivi]
 marge_terrain_m = 6.0            # filtre grossier : un joueur va jusqu'à 5,4 m dehors pour une touche (117093, 3 déc. 2026)

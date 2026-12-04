@@ -69,6 +69,8 @@ Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.
 | Date | Modèle | Source | Licence | Usage | Statut |
 |---|---|---|---|---|---|
 | 3 déc. 2026 | `yolo11s.pt`, `yolo11m.pt` (pré-entraînés sur COCO) | Ultralytics (téléchargement automatique) | AGPL-3.0 | Prototype de recherche : détection des joueurs | ⚠️ À remplacer avant tout usage commercial |
+| 4 déc. 2026 | `rf-detr-medium.pth` (405 Mo, SHA-256 `749ff607…`), pré-entraîné sur COCO | Roboflow, téléchargement automatique par `rfdetr` dans `~/.cache/roboflow/models/` | Apache 2.0 (taille Medium) | Phase 3 : détecteur du produit (candidat retenu) | ✅ |
+| 4 déc. 2026 | `rf-detr-large-2026.pth` (136 Mo, SHA-256 `0f4e20e1…`), pré-entraîné sur COCO | Roboflow, idem | Apache 2.0 (taille Large) | Phase 3 : comparaison | ✅ Non retenu (pas meilleur que Medium) |
 
 ### Bibliothèques installées
 
@@ -78,6 +80,9 @@ Depuis le 4 décembre 2026 : Python 3.12, dépendances épinglées dans [pyproje
 |---|---|---|---|
 | `ultralytics` | 8.4.226 | AGPL-3.0 | ⚠️ Recherche uniquement, à remplacer |
 | `torch` / `torchvision` | 2.8.0 / 0.23.0 | BSD | ✅ |
+| `rfdetr` | 1.13.0 | Apache 2.0 | ✅ Détecteur du produit (ajouté le 4 décembre 2026) |
+| `pydantic`, `pillow`, `requests`, `pyDeprecate` (dépendances de `rfdetr`) | 2.14.4, 13.0.0, 2.34.2, 0.9.0 | MIT, MIT-CMU, Apache 2.0, Apache 2.0 | ✅ |
+| `tqdm` (dépendance de `rfdetr` et d'`ultralytics`) | 4.70.1 | MPL-2.0 et MIT | ✅ Utilisé sans modification : pas d'obligation |
 | `supervision` | 0.29.1 | MIT | ✅ |
 | `opencv-python` | 4.11.0.86 | Apache 2.0 | ✅ |
 | `imageio-ffmpeg` (binaire ffmpeg inclus) | 0.6.0 | BSD-2-Clause (binaire ffmpeg : GPL probable) | ✅ Sur nos serveurs |
