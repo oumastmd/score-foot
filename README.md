@@ -147,6 +147,18 @@ Sorties dans le même dossier :
 
 Le seuil principal est `--marge-min` (3,5 par défaut) : la force minimale d'une bascule de couleur pour couper une trajectoire. `--sans-video` évite le rendu vidéo.
 
+### `scripts/regression.py` : test de non-régression
+
+À lancer avant chaque commit qui touche au pipeline. Il relance suivi, équipes et correction sur les 5 extraits de référence (à partir des détections en cache) et compare 8 mesures à [tests/regression/reference.json](tests/regression/reference.json). Une mesure qui se dégrade bloque (code de sortie 1).
+
+```bash
+.venv/bin/python -I scripts/telecharger_donnees.py   # une fois : vidéos, annotations, points clés
+.venv/bin/python -I scripts/regression.py --complet  # une fois : crée le cache des détections (10 à 12 min)
+.venv/bin/python -I scripts/regression.py            # ensuite : environ 2 min
+```
+
+Si une mesure s'améliore, enregistrer la nouvelle référence avec `--mettre-a-jour` dans le même commit.
+
 ### `scripts/test_detection.py` : comparaison des réglages YOLO
 
 Compare `yolo11s` et `yolo11m` à plusieurs résolutions et en tuiles, sur une seule image, par rapport aux 22 joueurs annotés.

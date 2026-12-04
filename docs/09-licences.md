@@ -35,12 +35,58 @@ Le prototype utilise `ultralytics` (YOLO11) pour la détection. Selon Ultralytic
 
 | Données | Licence | Entraîner un modèle du produit | Remarques |
 |---|---|---|---|
-| **SoccerTrack v2** | CC BY 4.0 | ✅ Oui, en citant les auteurs | Notre jeu de test principal. Contient joueurs, gardiens, arbitres, équipes, numéros (`gsr/`) et actions (`bas/`) |
+| **SoccerTrack v2** | CC BY 4.0 (vidéos et annotations), MIT (code) | ✅ Oui, en citant les auteurs | Notre jeu de test principal. Contient joueurs, gardiens, arbitres, équipes, numéros (`gsr/`) et actions (`bas/`). Vérifié le 4 décembre 2026 dans [LICENSE-DATA](https://github.com/AtomScott/SoccerTrack-v2/blob/main/LICENSE-DATA) : usage commercial autorisé, sans restriction supplémentaire. Le dépôt officiel et le miroir `trackbench/soccertrack_v2` affichent tous les deux CC BY 4.0, et l'accès restreint n'ajoute aucune condition. Matchs universitaires filmés avec l'accord d'un comité d'éthique et le consentement des joueurs, sans noms. Obligations : citer les auteurs, donner le lien vers la licence, indiquer nos modifications. Ne pas utiliser ces images dans notre marketing |
 | SoccerNet | NDA, recherche uniquement | ❌ Non | Jamais dans le produit |
 | Roboflow Universe (football) | Variable selon l'auteur, souvent CC BY 4.0 | ✅ Seulement si CC BY 4.0 ou plus permissif | Vérifier la licence de **chaque** dataset |
 | COCO (poids pré-entraînés des détecteurs) | Annotations CC BY 4.0, images Flickr sous licences diverses | ✅ Usage courant dans l'industrie | Point de départ standard, à affiner sur nos données |
 | Nos propres vidéos | Nous appartiennent, avec accord du club et des parents | ✅ Oui | La meilleure source à terme |
 | Vidéos des clients | Leur appartiennent | ❌ Jamais d'entraînement | Décision du projet (RGPD) |
+
+## Journal des ressources réellement utilisées
+
+Ce journal liste **tout ce que le projet a téléchargé ou utilisé**, avec la date et l'usage. Il sert de preuve de provenance (investisseurs, clients, juriste). **Toute nouvelle ressource y est ajoutée le jour où elle est utilisée.**
+
+### Constat au 4 décembre 2026
+
+- **Données** : le projet n'a utilisé que des **données publiques sous licence ouverte CC BY 4.0** (SoccerTrack v2). Cette licence autorise l'usage commercial et l'entraînement de modèles, sans restriction supplémentaire. **Seule obligation : citer les auteurs**, ce que fait [CREDITS.md](../CREDITS.md).
+- **Aucune donnée sous NDA, « recherche uniquement » ou sans licence n'a été téléchargée.** SoccerNet est installé comme bibliothèque, mais son NDA n'a pas été accepté et aucune de ses vidéos n'a été téléchargée.
+- **Aucune vidéo de client ni vidéo YouTube** n'a été utilisée.
+- **Une seule réserve, côté modèles** : le prototype de recherche utilise les poids YOLO11 d'Ultralytics, sous AGPL-3.0. Ils doivent être remplacés avant tout usage commercial (phase 3 de [10-plan-refonte.md](10-plan-refonte.md)). Aucun modèle n'a encore été entraîné ou affiné par nous.
+
+### Données
+
+| Date | Ressource | Fichiers | Source | Licence | Usage | Obligation |
+|---|---|---|---|---|---|---|
+| 3 déc. 2026 | SoccerTrack v2 (miroir) | `videos/117093.mp4`, `annotations/boxes.parquet`, `sequences.parquet` | [trackbench/soccertrack_v2](https://huggingface.co/datasets/trackbench/soccertrack_v2), public | CC BY 4.0 | Tests et mesure de précision | Citation |
+| 3 déc. 2026 | SoccerTrack v2 (dépôt officiel) | Match 117093 : actions (`bas/`), ballon (`ball/`), calibration (`raw/` : points clés, homographie, décalages, paramètres de caméra), `README.md` | [atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2), accès restreint à validation automatique, sans condition ajoutée | CC BY 4.0 | Calibration et mesure de précision | Citation |
+| 4 déc. 2026 | SoccerTrack v2 (miroir) | `videos/118575.mp4`, `videos/128057.mp4`, `videos/132877.mp4` | [trackbench/soccertrack_v2](https://huggingface.co/datasets/trackbench/soccertrack_v2), public | CC BY 4.0 | Tests de non-régression | Citation |
+| 4 déc. 2026 | SoccerTrack v2 (dépôt officiel) | Points clés des matchs 118575, 128057, 132877 | [atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2) | CC BY 4.0 | Calibration des tests de non-régression | Citation |
+
+Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.json](../tests/regression/donnees.json).
+
+### Modèles pré-entraînés
+
+| Date | Modèle | Source | Licence | Usage | Statut |
+|---|---|---|---|---|---|
+| 3 déc. 2026 | `yolo11s.pt`, `yolo11m.pt` (pré-entraînés sur COCO) | Ultralytics (téléchargement automatique) | AGPL-3.0 | Prototype de recherche : détection des joueurs | ⚠️ À remplacer avant tout usage commercial |
+
+### Bibliothèques installées
+
+| Bibliothèque | Version | Licence | Statut |
+|---|---|---|---|
+| `ultralytics` | 8.4.226 | AGPL-3.0 | ⚠️ Recherche uniquement, à remplacer |
+| `torch` / `torchvision` | 2.8.0 / 0.23.0 | BSD | ✅ |
+| `supervision` | 0.29.1 | MIT | ✅ |
+| `opencv-python` | 4.11.0.86 | Apache 2.0 | ✅ |
+| `imageio-ffmpeg` (binaire ffmpeg inclus) | 0.6.0 | BSD-2-Clause (binaire ffmpeg : GPL probable) | ✅ Sur nos serveurs |
+| `numpy`, `pandas`, `scipy` | 1.26.4, 2.3.3, 1.13.1 | BSD-3-Clause | ✅ |
+| `pyarrow` | 21.0.0 | Apache 2.0 | ✅ |
+| `huggingface_hub` | 1.8.0 | Apache 2.0 | ✅ Outil de téléchargement |
+| `SoccerNet` | 0.2.0 | MIT (le code ; les données sont sous NDA) | ✅ Code seulement, aucune donnée téléchargée |
+
+### Ressources étudiées mais non utilisées
+
+DFL Bundesliga Data Shootout, Alfheim, TeamTrack, SoccerNet (données), datasets Roboflow Universe : aucun fichier téléchargé.
 
 ## Règle pour toute nouvelle dépendance
 

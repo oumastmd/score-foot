@@ -33,6 +33,8 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [scripts/test_detection.py](scripts/test_detection.py) | Compare plusieurs réglages de YOLO sur une image, par rapport aux annotations |
 | [scripts/prototype_suivi.py](scripts/prototype_suivi.py) | Prototype : calibration, détection, filtre du terrain, suivi ByteTrack, vidéo annotée, évaluation |
 | [scripts/equipes.py](scripts/equipes.py) | Équipes, gardiens et arbitres par la couleur des maillots, à partir des trajectoires du prototype |
+| [scripts/telecharger_donnees.py](scripts/telecharger_donnees.py) | Télécharge et vérifie (SHA-256) les fichiers de test listés dans `tests/regression/donnees.json` |
+| [scripts/regression.py](scripts/regression.py) | **Test de non-régression** : relance le pipeline sur les 5 extraits et compare à `tests/regression/reference.json` |
 | [scripts/valider.py](scripts/valider.py) | Enchaîne suivi, équipes et correction sur plusieurs extraits et résume les résultats |
 | [scripts/correction_suivi.py](scripts/correction_suivi.py) | Correction du suivi par la couleur : découpe aux échanges entre adversaires, recollage, retrait des arbitres, évaluation |
 | [README.md](README.md) | Présentation du dépôt GitHub, installation, lancement du prototype |
@@ -74,7 +76,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 
 ## Règles de travail
 
-- **Licences** : aucune dépendance AGPL, GPL liée au code, « non commercial » ou « recherche uniquement » dans le produit. **Ultralytics YOLO est AGPL-3.0** : recherche locale seulement, à remplacer (RF-DETR, Apache 2.0). Toute nouvelle bibliothèque, modèle ou dataset est d'abord ajouté à [docs/09-licences.md](docs/09-licences.md).
+- **Licences** : aucune dépendance AGPL, GPL liée au code, « non commercial » ou « recherche uniquement » dans le produit. **Ultralytics YOLO est AGPL-3.0** : recherche locale seulement, à remplacer (RF-DETR, Apache 2.0). Toute nouvelle bibliothèque, modèle ou dataset est d'abord ajouté à [docs/09-licences.md](docs/09-licences.md). **Toute ressource téléchargée ou utilisée est notée le jour même dans le « Journal des ressources réellement utilisées » de ce fichier**, et toute donnée sous CC BY est citée dans [CREDITS.md](CREDITS.md).
 - **Tests** : toute modification du pipeline passe les tests unitaires et le test de non-régression vidéo (`tests/regression/reference.json`). Une mesure qui se dégrade sur un seul extrait bloque le commit. Une mesure qui s'améliore met à jour `reference.json` dans le même commit.
 - **Refonte** : suivre [docs/10-plan-refonte.md](docs/10-plan-refonte.md) phase par phase. Ne jamais mélanger « déplacer du code » et « changer son comportement » dans le même commit.
 - **Pas de sur-réglage** : un seuil se règle sur les extraits de référence et se valide sur des extraits jamais utilisés pour le régler.

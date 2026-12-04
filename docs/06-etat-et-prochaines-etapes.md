@@ -57,4 +57,5 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 | 2026-12-04 | Équipes par la couleur des maillots (`scripts/equipes.py`) : 33 trajectoires sur 33 bien classées sur 30 s |
 | 2026-12-04 | Correction du suivi par la couleur (`scripts/correction_suivi.py`) : rappel d'identité 98,6 %, 22 trajectoires pour 22 joueurs sur 30 s |
 | 2026-12-04 | Validation sur 5 extraits (`scripts/valider.py`) : le classement par équipe échoue sur 118575 et 128057. Écart typique minimal de teinte relevé à 4, seuil à 3,2, nouvelle règle pour les gardiens |
+| 2026-12-04 | Phase 0 de la refonte : téléchargement vérifié des données de test, cache des détections (résultats identiques), test de non-régression sur 5 extraits avec référence figée |
 | 2026-12-04 | Le projet couvre deux modules : clips par joueur et analyse tactique. Fonctionnalités de la version 1 dans `docs/00-version-1.md`. Coûts et juridique rangés dans `docs/plus-tard/` (version SaaS) |

@@ -32,6 +32,30 @@ from scipy.optimize import linear_sum_assignment
 from ultralytics import YOLO
 
 LONGUEUR, LARGEUR = 105.0, 68.0  # dimensions du terrain en mètres
+CONF_MIN = 0.1  # seuil de confiance des détections YOLO gardées (et mises en cache)
+
+
+# ---------------------------------------------------------------- cache des détections
+def ecrire_cache(chemin, detections, reglages, derniere_image):
+    """Enregistre les détections brutes (avant tout filtre) avec les réglages qui les ont produites."""
+    detections.to_parquet(chemin, index=False)
+    json.dump({**reglages, "derniere_image": int(derniere_image)},
+              open(Path(chemin).with_suffix(".json"), "w"), indent=2, ensure_ascii=False)
+
+
+def lire_cache(chemin, reglages):
+    """Détections du cache, ou None s'il n'existe pas. Erreur si les réglages ont changé."""
+    chemin = Path(chemin)
+    if not chemin.exists():
+        return None
+    meta = json.load(open(chemin.with_suffix(".json")))
+    differents = {k: (meta.get(k), v) for k, v in reglages.items() if meta.get(k) != v}
+    if differents:
+        raise SystemExit("Le cache %s a été produit avec d'autres réglages %s. Relancer avec --recalculer."
+                         % (chemin, differents))
+    detections = pd.read_parquet(chemin)
+    detections.attrs["derniere_image"] = meta["derniere_image"]
+    return detections
 
 
 # ---------------------------------------------------------------- calibration
@@ -155,9 +179,14 @@ def main():
     a.add_argument("--marge", type=float, default=6.0, help="mètres tolérés au-delà des lignes (filtre grossier). 6 m : un joueur va chercher le ballon jusqu à 5 m dehors pour une touche")
     a.add_argument("--gt")
     a.add_argument("--sequence")
+    a.add_argument("--detections", help="cache des détections YOLO (par défaut <sortie>/detections.parquet). "
+                                         "S'il existe et correspond aux mêmes réglages, YOLO n'est pas relancé")
+    a.add_argument("--recalculer", action="store_true", help="ignore le cache et relance YOLO")
+    a.add_argument("--sans-video", action="store_true", help="n'écrit pas la vidéo annotée")
     args = a.parse_args()
     sortie = Path(args.sortie)
     sortie.mkdir(parents=True, exist_ok=True)
+    cache = Path(args.detections) if args.detections else sortie / "detections.parquet"
 
     calib = Calibration(args.keypoints)
     moy, mx = calib.erreur_validation_croisee()
@@ -170,23 +199,42 @@ def main():
     frames = list(range(f0, f0 + int(round(args.duree * fps))))
     cap.set(cv2.CAP_PROP_POS_FRAMES, f0)
 
-    # Passe 1 : détection, filtre grossier par position, suivi.
-    model = YOLO(args.modele)
+    # Passe 1 : détection (ou lecture du cache), filtre grossier par position, suivi.
+    reglages = {"video": Path(args.video).name, "modele": args.modele, "imgsz": args.imgsz, "conf": CONF_MIN,
+                "debut_image": frames[0], "nb_images": len(frames)}
+    detections = None if args.recalculer else lire_cache(cache, reglages)
+    if detections is not None:
+        print("Détections lues dans le cache %s" % cache)
+        frames = [f for f in frames if f <= detections.attrs["derniere_image"]]
+        par_image = {f: d for f, d in detections.groupby("frame")}
+    else:
+        model = YOLO(args.modele)
+        nouvelles = []
     tracker = sv.ByteTrack(track_activation_threshold=0.25, lost_track_buffer=60,
                            minimum_matching_threshold=0.8, frame_rate=fps, minimum_consecutive_frames=3)
     lignes, temps = [], {"lecture": 0.0, "detection": 0.0, "filtre_suivi": 0.0}
     t_debut = time.time()
     for n, f in enumerate(frames):
         t = time.time()
-        ok, img = cap.read()
-        if not ok:
-            frames = frames[:n]
-            break
-        temps["lecture"] += time.time() - t
+        if detections is not None:
+            d = par_image.get(f, detections.iloc[:0])
+            det = sv.Detections(xyxy=d[["x1", "y1", "x2", "y2"]].to_numpy(np.float32).reshape(-1, 4),
+                                confidence=d.conf.to_numpy(np.float32), class_id=d.classe.to_numpy(np.int64))
+        else:
+            ok, img = cap.read()
+            if not ok:
+                frames = frames[:n]
+                break
+            temps["lecture"] += time.time() - t
 
-        t = time.time()
-        r = model.predict(img, imgsz=args.imgsz, conf=0.1, classes=[0], device="mps", verbose=False)[0]
-        det = sv.Detections.from_ultralytics(r)
+            t = time.time()
+            r = model.predict(img, imgsz=args.imgsz, conf=CONF_MIN, classes=[0], device="mps", verbose=False)[0]
+            det = sv.Detections.from_ultralytics(r)
+            det = sv.Detections(xyxy=det.xyxy, confidence=det.confidence, class_id=det.class_id)
+            nouvelles.append(pd.DataFrame({"frame": np.full(len(det), f, np.int64),
+                                           "x1": det.xyxy[:, 0], "y1": det.xyxy[:, 1],
+                                           "x2": det.xyxy[:, 2], "y2": det.xyxy[:, 3],
+                                           "conf": det.confidence, "classe": det.class_id}))
         temps["detection"] += time.time() - t
 
         t = time.time()
@@ -204,44 +252,48 @@ def main():
         if n % 125 == 0:
             print("  passe 1 : image %d/%d (%.0f s)" % (n, len(frames), time.time() - t_debut), flush=True)
     t_passe1 = time.time() - t_debut
+    if detections is None:
+        ecrire_cache(cache, pd.concat(nouvelles, ignore_index=True), reglages, frames[-1])
+        print("Détections enregistrées dans %s" % cache)
 
     # Filtre des trajectoires sur toute leur durée.
     pred = pd.DataFrame(lignes, columns=["frame", "track_id", "x1", "y1", "x2", "y2", "conf", "X_m", "Y_m"])
     pred, stats = filtrer_pistes(pred, fps)
     pred.to_parquet(sortie / "trajectoires.parquet", index=False)
 
-    # Passe 2 : vidéo annotée. Couleur : trajectoire gardée. Gris : trajectoire écartée.
-    t = time.time()
-    contour = calib.contour_terrain()
-    ellipses = sv.EllipseAnnotator(thickness=2, color_lookup=sv.ColorLookup.TRACK)
-    etiquettes = sv.LabelAnnotator(text_position=sv.Position.BOTTOM_CENTER, text_scale=0.5,
-                                   text_thickness=1, text_padding=2, color_lookup=sv.ColorLookup.TRACK)
-    ecartees = sv.BoxAnnotator(color=sv.Color.from_hex("#9e9e9e"), thickness=1, color_lookup=sv.ColorLookup.INDEX)
-    video_out = imageio_ffmpeg.write_frames(
-        str(sortie / "suivi.mp4"), (W, H), pix_fmt_in="bgr24", fps=fps, codec="libx264", quality=None,
-        macro_block_size=8, ffmpeg_log_level="error",
-        output_params=["-preset", "veryfast", "-crf", "23", "-movflags", "+faststart"])
-    video_out.send(None)
-    par_image = {f: p for f, p in pred.groupby("frame")}
-    cap.set(cv2.CAP_PROP_POS_FRAMES, f0)
-    for n, f in enumerate(frames):
-        ok, img = cap.read()
-        p = par_image.get(f, pred.iloc[:0])
-        def vers_sv(q):
-            return sv.Detections(xyxy=q[["x1", "y1", "x2", "y2"]].to_numpy(), tracker_id=q.track_id.to_numpy())
-        g, e = vers_sv(p[p.garde]), vers_sv(p[~p.garde])
-        cv2.polylines(img, [contour], True, (0, 255, 255), 1, cv2.LINE_AA)
-        img = ecartees.annotate(img, e)
-        img = ellipses.annotate(img, g)
-        img = etiquettes.annotate(img, g, labels=["%d" % i for i in g.tracker_id])
-        cv2.putText(img, "t=%.1fs  joueurs suivis: %d  (gris: ecartes)" % (f / fps, len(g)), (20, 40),
-                    cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2, cv2.LINE_AA)
-        video_out.send(np.ascontiguousarray(img))
-        if n == len(frames) // 2:
-            cv2.imwrite(str(sortie / "apercu_milieu.jpg"), img)
-    video_out.close()
+    if not args.sans_video:
+        # Passe 2 : vidéo annotée. Couleur : trajectoire gardée. Gris : trajectoire écartée.
+        t = time.time()
+        contour = calib.contour_terrain()
+        ellipses = sv.EllipseAnnotator(thickness=2, color_lookup=sv.ColorLookup.TRACK)
+        etiquettes = sv.LabelAnnotator(text_position=sv.Position.BOTTOM_CENTER, text_scale=0.5,
+                                       text_thickness=1, text_padding=2, color_lookup=sv.ColorLookup.TRACK)
+        ecartees = sv.BoxAnnotator(color=sv.Color.from_hex("#9e9e9e"), thickness=1, color_lookup=sv.ColorLookup.INDEX)
+        video_out = imageio_ffmpeg.write_frames(
+            str(sortie / "suivi.mp4"), (W, H), pix_fmt_in="bgr24", fps=fps, codec="libx264", quality=None,
+            macro_block_size=8, ffmpeg_log_level="error",
+            output_params=["-preset", "veryfast", "-crf", "23", "-movflags", "+faststart"])
+        video_out.send(None)
+        par_image = {f: p for f, p in pred.groupby("frame")}
+        cap.set(cv2.CAP_PROP_POS_FRAMES, f0)
+        for n, f in enumerate(frames):
+            ok, img = cap.read()
+            p = par_image.get(f, pred.iloc[:0])
+            def vers_sv(q):
+                return sv.Detections(xyxy=q[["x1", "y1", "x2", "y2"]].to_numpy(), tracker_id=q.track_id.to_numpy())
+            g, e = vers_sv(p[p.garde]), vers_sv(p[~p.garde])
+            cv2.polylines(img, [contour], True, (0, 255, 255), 1, cv2.LINE_AA)
+            img = ecartees.annotate(img, e)
+            img = ellipses.annotate(img, g)
+            img = etiquettes.annotate(img, g, labels=["%d" % i for i in g.tracker_id])
+            cv2.putText(img, "t=%.1fs  joueurs suivis: %d  (gris: ecartes)" % (f / fps, len(g)), (20, 40),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2, cv2.LINE_AA)
+            video_out.send(np.ascontiguousarray(img))
+            if n == len(frames) // 2:
+                cv2.imwrite(str(sortie / "apercu_milieu.jpg"), img)
+        video_out.close()
+        temps["video_annotee"] = time.time() - t
     cap.release()
-    temps["video_annotee"] = time.time() - t
 
     resume = {"video": args.video, "images": len(frames), "debut_s": args.debut, "duree_s": len(frames) / fps,
               "modele": args.modele, "imgsz": args.imgsz, "marge_m": args.marge,

@@ -7,7 +7,7 @@ Règles pendant toute la refonte :
 - **Une phase = un ou plusieurs commits qui passent tous les tests.** On ne mélange jamais « déplacer du code » et « changer son comportement » dans le même commit.
 - Chaque phase a un **critère de fin mesurable**. Tant qu'il n'est pas atteint, on ne passe pas à la suivante.
 
-## Phase 0 : environnement et filet de sécurité
+## Phase 0 : environnement et filet de sécurité ✅ (4 décembre 2026)
 
 | Étape | Détail | Critère de fin |
 |---|---|---|
@@ -16,6 +16,11 @@ Règles pendant toute la refonte :
 | 0.3 | Mettre la détection en cache (`detections.parquet`) pour les 5 extraits | Les étapes suivantes se relancent en quelques secondes |
 
 **Fin de phase 0** : on peut répondre en quelques secondes à la question « est-ce que mon changement a dégradé quelque chose ? »
+
+Réalisé :
+- [scripts/telecharger_donnees.py](../scripts/telecharger_donnees.py) et [tests/regression/donnees.json](../tests/regression/donnees.json) : 9 fichiers, empreintes vérifiées, téléchargement public et restreint testés.
+- Cache des détections dans `prototype_suivi.py` (`detections.parquet` + réglages dans `detections.json`, refus si les réglages changent, `--recalculer`, `--sans-video`). Vérifié sur les 5 extraits : trajectoires **identiques à l'octet près** entre l'ancien code, le nouveau code avec YOLO et le nouveau code depuis le cache.
+- [scripts/regression.py](../scripts/regression.py) et [tests/regression/reference.json](../tests/regression/reference.json) : 8 mesures contrôlées par extrait, avec sens et tolérance. Environ 2 minutes pour les 5 extraits depuis le cache, 10 à 12 minutes avec `--complet`. Deux exécutions successives donnent exactement les mêmes chiffres.
 
 ## Phase 1 : restructuration sans changement de comportement
 
@@ -64,9 +69,16 @@ Règles pendant toute la refonte :
 
 **Fin de phase 4** : critères de la version 1 sur le suivi atteints (équipes correctes et IDF1 ≥ 0,90 partout).
 
-## Phase 5 : affinage du détecteur (optionnel, si la phase 4 le demande)
+## Phase 5 : entraîner notre propre détecteur
 
-Affiner RF-DETR sur SoccerTrack v2 (CC BY 4.0) avec **4 classes** : joueur, gardien, arbitre, ballon. Les annotations `gsr/` donnent les rôles. On sépare les matchs d'entraînement et les matchs de test, pour ne jamais évaluer sur des images vues à l'entraînement.
+Affiner RF-DETR sur SoccerTrack v2 (CC BY 4.0) avec **4 classes** : joueur, gardien, arbitre, ballon.
+
+- **Étiquettes : les annotations humaines de SoccerTrack v2**, pas les prédictions de YOLO. Elles sont meilleures (YOLO voit une vingtaine de personnes en trop par image et rate le ballon) et elles évitent tout risque de licence : Ultralytics considère que tout modèle « dérivé » de YOLO tombe sous l'AGPL, et entraîner un modèle sur ses prédictions (distillation) est une zone grise juridique.
+- **À vérifier avant de lancer** : que `gsr/` contient bien des boîtes pour les gardiens et les arbitres (les boîtes de `boxes.parquet` ne couvrent que les 22 joueurs). Pour le **ballon**, la trajectoire de SoccerTrack est interpolée entre les actions : elle ne suffit pas comme étiquette image par image. Il faudra des images de ballon annotées par ailleurs (datasets CC BY 4.0, ou nos propres annotations).
+- **YOLO11 sert seulement de référence à battre**, en local, pour la recherche. Jamais comme source d'étiquettes.
+- **Séparation par match**, jamais par image : entraînement sur 117092, 118576, 118577, 118578, 128058, 132831 ; les 4 matchs des tests de non-régression (117093, 118575, 128057, 132877) ne sont jamais vus à l'entraînement.
+- **Boucle d'expériences automatisée (possible)** : un agent modifie un réglage, entraîne, évalue sur les matchs de validation et garde ce qui améliore. Garde-fous : un jeu de test final jamais montré à la boucle, un budget de temps et de calcul fixé à l'avance, chaque essai noté (réglages, résultats, commit).
+- Calcul : un affinage sur le Mac est possible mais lent ; un GPU cloud loué à l'heure est plus réaliste.
 
 ## Ensuite
 

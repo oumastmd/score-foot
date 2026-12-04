@@ -1,0 +1,55 @@
+{
+  "description": "Fichiers de référence des tests de non-régression. SoccerTrack v2, licence CC BY 4.0 (Atom Scott et al., arXiv:2508.01802). Les fichiers ne sont pas versionnés : scripts/telecharger_donnees.py les télécharge et vérifie leur empreinte.",
+  "fichiers": [
+    {
+      "chemin": "data/raw/soccertrack_v2/videos/117093.mp4",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "videos/117093.mp4", "acces": "public",
+      "taille": 304980773,
+      "sha256": "dfe2260aaed37dacc98204b76f6f8e0f31604f8e7342926b6586e677abc91e43"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2/videos/118575.mp4",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "videos/118575.mp4", "acces": "public",
+      "taille": 287015664,
+      "sha256": "ebe265c968e3ae31957e067b433969d6a2dd753a722e6a4230cdcd6f0c095e36"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2/videos/128057.mp4",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "videos/128057.mp4", "acces": "public",
+      "taille": 291142915,
+      "sha256": "07a501b03b6e6a1fb1996175d49777413830a2b08833bfe54df8d9ad28417e03"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2/videos/132877.mp4",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "videos/132877.mp4", "acces": "public",
+      "taille": 302437889,
+      "sha256": "2a9e204cec07e0198960d47be7b2d8afaa6e59ff14cbfbcb9973a9375d19711d"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2/annotations/boxes.parquet",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "annotations/boxes.parquet", "acces": "public",
+      "taille": 11637349,
+      "sha256": "f03e028fa0458e9119250589c8442e95a0fccdaf50951cffa09fc19da8c3b6ce"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2_officiel/raw/117093/117093_keypoints.json",
+      "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/117093/117093_keypoints.json", "acces": "restreint",
+      "sha256": "bcc874620cfa1bcbd49b33a6132abf51f35525f25cafb677084e8ce3e803a94f"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2_officiel/raw/118575/118575_keypoints.json",
+      "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/118575/118575_keypoints.json", "acces": "restreint",
+      "sha256": "cf6dbc3f91ba2f6d7fe6f9cee69d8203810f35bdaff74d5e66276fc2c2ba62c2"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2_officiel/raw/128057/128057_keypoints.json",
+      "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/128057/128057_keypoints.json", "acces": "restreint",
+      "sha256": "1856d7906084f89f56bfa68b2e09eb45e20bff892c50f0ecb445e1509b6b4e28"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2_officiel/raw/132877/132877_keypoints.json",
+      "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/132877/132877_keypoints.json", "acces": "restreint",
+      "sha256": "d2da4b169ccf30e727999ed9abf3fb695166a8adf047c6e3cf96ef13aa79997c"
+    }
+  ]
+}
