@@ -13,7 +13,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 - **module A, clips par joueur** : un clip pour chacune de ses actions, de quelques secondes avant la réception du ballon jusqu'à la passe, au tir ou à la perte de balle ;
 - **module B, analyse tactique** : mini-carte, formation, bloc, pressing, physique et rapport de match.
 
-**La version 1 est un outil local** (scripts Python), sans SaaS. Ses fonctionnalités et l'ordre de travail sont dans [docs/00-version-1.md](docs/00-version-1.md) : toute nouvelle tâche doit y correspondre.
+**La version 1 est un outil local** (paquet Python `scorefoot`), sans SaaS. Ses fonctionnalités et l'ordre de travail sont dans [docs/00-version-1.md](docs/00-version-1.md) : toute nouvelle tâche doit y correspondre.
 
 ## Où trouver quoi
 
@@ -30,13 +30,11 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [docs/09-licences.md](docs/09-licences.md) | **Registre des licences** : ce qui est autorisé dans un produit commercial |
 | [docs/10-plan-refonte.md](docs/10-plan-refonte.md) | **Plan de refonte par phases**, avec critères de fin |
 | [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) | Analyse de la vidéo SoccerTrack v2, premier test YOLO, plan d'analyse |
-| [scripts/test_detection.py](scripts/test_detection.py) | Compare plusieurs réglages de YOLO sur une image, par rapport aux annotations |
-| [scripts/prototype_suivi.py](scripts/prototype_suivi.py) | Prototype : calibration, détection, filtre du terrain, suivi ByteTrack, vidéo annotée, évaluation |
-| [scripts/equipes.py](scripts/equipes.py) | Équipes, gardiens et arbitres par la couleur des maillots, à partir des trajectoires du prototype |
-| [scripts/telecharger_donnees.py](scripts/telecharger_donnees.py) | Télécharge et vérifie (SHA-256) les fichiers de test listés dans `tests/regression/donnees.json` |
-| [scripts/regression.py](scripts/regression.py) | **Test de non-régression** : relance le pipeline sur les 5 extraits et compare à `tests/regression/reference.json` |
-| [scripts/valider.py](scripts/valider.py) | Enchaîne suivi, équipes et correction sur plusieurs extraits et résume les résultats |
-| [scripts/correction_suivi.py](scripts/correction_suivi.py) | Correction du suivi par la couleur : découpe aux échanges entre adversaires, recollage, retrait des arbitres, évaluation |
+| [configs/defaut.toml](configs/defaut.toml) | **Tous les seuils** du pipeline, avec unité et justification. Aucun nombre magique dans le code |
+| [src/scorefoot/](src/scorefoot/) | Le paquet : `geometrie`, `detection`, `suivi`, `equipes`, `evaluation`, `etapes`, `visu`, `config`, `schemas`, `manifest`, `regression`, `donnees`, `cli` |
+| [src/scorefoot/cli.py](src/scorefoot/cli.py) | Commande unique `scorefoot` : `suivi`, `equipes`, `correction`, `pipeline`, `regression`, `telecharger` |
+| [tests/regression/](tests/regression/) | Données de test (`donnees.json`, empreintes) et **référence de non-régression** (`reference.json`) |
+| [scripts/test_detection.py](scripts/test_detection.py) | Recherche : compare plusieurs réglages de YOLO sur une image (hors du paquet) |
 | [README.md](README.md) | Présentation du dépôt GitHub, installation, lancement du prototype |
 
 ## Organisation des dossiers (non versionnés)
@@ -46,12 +44,12 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | `data/raw/soccertrack_v2/` | Clip `117093.mp4` et annotations de suivi (miroir `trackbench/soccertrack_v2`) |
 | `data/raw/soccertrack_v2_officiel/` | Actions, ballon et calibration du match 117093 (dépôt officiel gated `atomscott/soccertrack-v2`) |
 | `data/output/` | Résultats : `analyse_117093/` (images de l'analyse), `prototype_117093/` (vidéo annotée, trajectoires, `resume.json`), `validation/` (un dossier par extrait, `resume_validation.json`) |
-| `models/` | Poids YOLO téléchargés automatiquement (`yolo11s.pt`, `yolo11m.pt`). Lancer les scripts depuis ce dossier |
+| `models/` | Poids YOLO téléchargés automatiquement (`yolo11s.pt`, `yolo11m.pt`), chemin réglé dans `configs/defaut.toml` |
 
 ## Dépôt git
 
 - Dépôt GitHub : `https://github.com/oumastmd/score-foot`, branche `main`.
-- On versionne le code, la documentation et `requirements.txt`. **On ne versionne jamais** `data/`, `models/`, `.venv/` ni `.claude/settings.local.json` (voir [.gitignore](.gitignore)).
+- On versionne le code, la configuration, la documentation, `pyproject.toml` et `tests/`. **On ne versionne jamais** `data/`, `models/`, `.venv/` ni `.claude/settings.local.json` (voir [.gitignore](.gitignore)).
 - Ne faire de commit ou de push que si l'utilisateur le demande.
 
 **Au début d'une nouvelle conversation, lire d'abord `docs/00-version-1.md` puis `docs/06-etat-et-prochaines-etapes.md`**, puis le mettre à jour à la fin de chaque étape importante.
@@ -68,11 +66,11 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 ## Environnement technique
 
 - Mac **Apple M5 Pro** (arm64) : PyTorch peut utiliser le GPU via MPS.
-- Python système **3.9.6** (`/usr/bin/python3`). Sur certains Mac, `python3` pointe vers un Python Homebrew plus récent (3.14) avec lequel torch 2.8 ne s'installe pas : créer le `.venv` avec `/usr/bin/python3 -m venv .venv`. Environnement virtuel du projet : `.venv/`, utilisable avec `.venv/bin/python` et `.venv/bin/hf`.
-  - Paquets installés : voir [requirements.txt](requirements.txt). Les principaux sont `torch` 2.8.0 (MPS testé et fonctionnel), `ultralytics` 8.4.226, `supervision` 0.29.1, `opencv-python`, `imageio-ffmpeg`, `pandas`, `pyarrow`, `huggingface_hub` 1.8.0 (commande `hf`) et `SoccerNet`.
-  - Python 3.9 bloque certaines versions récentes (par exemple `huggingface_hub` 2.x). Si une bibliothèque demande un Python plus récent, recréer le `.venv` en Python 3.11 ou plus avec `uv` (déjà installé dans `~/.local/bin/uv`).
+- **Python 3.12** (Homebrew : `/opt/homebrew/bin/python3.12`). Environnement du projet : `.venv/`, créé avec `python3.12 -m venv .venv` puis `.venv/bin/pip install -e ".[recherche,dev]"`. Commandes : `.venv/bin/scorefoot`, `.venv/bin/hf`, `.venv/bin/pytest`, `.venv/bin/ruff`.
+  - Dépendances épinglées dans [pyproject.toml](pyproject.toml). Le cœur (`numpy`, `pandas`, `scipy`, `opencv-python`, `supervision`, `pyarrow`, `imageio-ffmpeg`) n'a que des licences permissives. L'option `recherche` ajoute `ultralytics` (AGPL) et `torch` ; l'option `dev` ajoute `pytest`, `ruff` et `huggingface_hub`.
+  - Passage de Python 3.9 à 3.12 le 4 décembre 2026, avec résultats identiques à l'octet près sur les 5 extraits de référence.
 - **ffmpeg** : il n'y a ni Homebrew ni ffmpeg système. On utilise le binaire fourni par `imageio-ffmpeg` (ffmpeg 7.1), dont le chemin s'obtient avec `imageio_ffmpeg.get_ffmpeg_exe()`.
-- Serveur MCP Hugging Face : déclaré dans [.mcp.json](.mcp.json). À la première ouverture, Claude Code demande de l'approuver, puis il faut s'authentifier avec `/mcp`. Il sert à **chercher** des datasets ; le **téléchargement** se fait avec `.venv/bin/hf download`.
+- Serveur MCP Hugging Face : déclaré dans [.mcp.json](.mcp.json). À la première ouverture, Claude Code demande de l'approuver, puis il faut s'authentifier avec `/mcp`. Il sert à **chercher** des datasets ; le **téléchargement** des données de test se fait avec `.venv/bin/scorefoot telecharger`.
 
 ## Règles de travail
 

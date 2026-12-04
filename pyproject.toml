@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scorefoot"
+version = "0.1.0"
+description = "Analyse vidéo de matchs de football : suivi des joueurs, équipes, clips par joueur et analyse tactique"
+readme = "README.md"
+requires-python = ">=3.12"
+# Cœur du produit : licences permissives uniquement (docs/09-licences.md).
+dependencies = [
+    "numpy==1.26.4",           # BSD-3
+    "pandas==2.3.3",           # BSD-3
+    "pyarrow==21.0.0",         # Apache 2.0
+    "scipy==1.13.1",           # BSD-3
+    "opencv-python==4.11.0.86",# Apache 2.0
+    "supervision==0.29.1",     # MIT
+    "imageio-ffmpeg==0.6.0",   # BSD-2 (binaire ffmpeg : GPL, usage sur nos serveurs uniquement)
+]
+
+[project.optional-dependencies]
+# ⚠️ Recherche locale uniquement : Ultralytics est sous AGPL-3.0, interdit dans le produit.
+recherche = [
+    "ultralytics==8.4.226",    # AGPL-3.0
+    "torch==2.8.0",            # BSD
+    "torchvision==0.23.0",     # BSD
+]
+dev = [
+    "pytest==9.2.0",           # MIT
+    "ruff==0.17.6",            # MIT
+    "huggingface_hub==1.8.0",  # Apache 2.0 : téléchargement des données de test
+]
+
+[project.scripts]
+scorefoot = "scorefoot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["regression: test de non-régression vidéo (lent, demande les données de test)"]
+addopts = "-m 'not regression'"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E741", "UP031"]  # E741 : noms courts l, a, b (canaux Lab) ; UP031 : formatage % (comme logging)

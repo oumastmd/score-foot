@@ -12,7 +12,7 @@ Dernière mise à jour : 4 décembre 2026.
   - `annotations/boxes.parquet` : boîtes de référence (22 joueurs sur chaque image, identifiants de suivi) pour les 10 clips. Utile pour l'étape 7 (mesure de la précision).
   - `sequences.parquet` : fps, nombre d'images et résolution de chaque clip.
 - [x] **Fichiers du dépôt officiel** `atomscott/soccertrack-v2` pour le match 117093, dans `data/raw/soccertrack_v2_officiel/` : actions avec le ballon (`bas/`), trajectoire du ballon (`ball/`), calibration du terrain (`raw/117093/` : points clés, homographie, décalage des mi-temps).
-- [x] Dépendances de vision installées ([requirements.txt](../requirements.txt)), ffmpeg via `imageio-ffmpeg`.
+- [x] Dépendances de vision installées ([pyproject.toml](../pyproject.toml)), ffmpeg via `imageio-ffmpeg`.
 - [x] Analyse de la vidéo, test YOLO et prototype de suivi sur 30 s : voir [07-analyse-video-test.md](07-analyse-video-test.md).
 - [x] Code et documentation versionnés avec git et poussés sur GitHub : `https://github.com/oumastmd/score-foot` (branche `main`). Les vidéos, les poids des modèles et le `.venv` ne sont pas versionnés.
 
@@ -29,12 +29,12 @@ Claude ne peut pas faire ces étapes à sa place :
 
 Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans [00-version-1.md](00-version-1.md). La liste ci-dessous garde l'historique des étapes.
 
-1. [x] Installer ffmpeg et les dépendances de vision : `imageio-ffmpeg` (ffmpeg 7.1), `ultralytics`, `supervision`, `torch` avec MPS, `opencv-python`, `pandas` et `pyarrow`. Versions dans [requirements.txt](../requirements.txt).
+1. [x] Installer ffmpeg et les dépendances de vision : `imageio-ffmpeg` (ffmpeg 7.1), `ultralytics`, `supervision`, `torch` avec MPS, `opencv-python`, `pandas` et `pyarrow`. Versions dans [pyproject.toml](../pyproject.toml).
 2. [x] Télécharger une première vidéo dans `data/raw/` : fait, clip SoccerTrack v2 `117093`.
-3. [x] Prototype de détection et de suivi sur 30 s ([scripts/prototype_suivi.py](../scripts/prototype_suivi.py)) : 98,3 % des joueurs détectés, 2,2 personnes en trop par image, 89,7 % de rappel d'identité, 20 changements d'identifiant (marge de 6 m). Détails dans [07-analyse-video-test.md](07-analyse-video-test.md). Vidéo : `data/output/prototype_117093/suivi.mp4`.
+3. [x] Prototype de détection et de suivi sur 30 s ([scorefoot/etapes/suivi.py](../src/scorefoot/etapes/suivi.py)) : 98,3 % des joueurs détectés, 2,2 personnes en trop par image, 89,7 % de rappel d'identité, 20 changements d'identifiant (marge de 6 m). Détails dans [07-analyse-video-test.md](07-analyse-video-test.md). Vidéo : `data/output/prototype_117093/suivi.mp4`.
 4. Équipes par la couleur des maillots, puis correction du suivi :
-   - [x] **Classement des trajectoires** ([scripts/equipes.py](../scripts/equipes.py)) : équipe A, équipe B, gardiens, arbitre, arbitres assistants. Sur 30 s, les 33 trajectoires sont bien classées (vérification visuelle) et on compte 10 joueurs de champ + 1 gardien par équipe sur une image type. Détails dans [07-analyse-video-test.md](07-analyse-video-test.md).
-   - [x] **Correction du suivi par la couleur** ([scripts/correction_suivi.py](../scripts/correction_suivi.py)) : découpe aux échanges entre adversaires, recollage des morceaux, retrait des arbitres. Sur 30 s : rappel d'identité de 90,1 % à **98,6 %**, IDF1 de 0,86 à **0,99**, 33 trajectoires réduites à **22, une par joueur**. Détails dans [07-analyse-video-test.md](07-analyse-video-test.md).
+   - [x] **Classement des trajectoires** ([scorefoot/equipes/classement.py](../src/scorefoot/equipes/classement.py)) : équipe A, équipe B, gardiens, arbitre, arbitres assistants. Sur 30 s, les 33 trajectoires sont bien classées (vérification visuelle) et on compte 10 joueurs de champ + 1 gardien par équipe sur une image type. Détails dans [07-analyse-video-test.md](07-analyse-video-test.md).
+   - [x] **Correction du suivi par la couleur** ([scorefoot/suivi/correction.py](../src/scorefoot/suivi/correction.py)) : découpe aux échanges entre adversaires, recollage des morceaux, retrait des arbitres. Sur 30 s : rappel d'identité de 90,1 % à **98,6 %**, IDF1 de 0,86 à **0,99**, 33 trajectoires réduites à **22, une par joueur**. Détails dans [07-analyse-video-test.md](07-analyse-video-test.md).
    - [ ] Valider les seuils (équipes et découpe) sur d'autres clips de SoccerTrack v2, puis sur un match complet.
 5. [ ] Détection de la possession et découpe des actions, puis montage ffmpeg d'une vidéo par identifiant de suivi.
 6. [ ] OCR des numéros et Re-ID pour passer de « identifiant de suivi » à « joueur réel ».
@@ -58,4 +58,5 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 | 2026-12-04 | Correction du suivi par la couleur (`scripts/correction_suivi.py`) : rappel d'identité 98,6 %, 22 trajectoires pour 22 joueurs sur 30 s |
 | 2026-12-04 | Validation sur 5 extraits (`scripts/valider.py`) : le classement par équipe échoue sur 118575 et 128057. Écart typique minimal de teinte relevé à 4, seuil à 3,2, nouvelle règle pour les gardiens |
 | 2026-12-04 | Phase 0 de la refonte : téléchargement vérifié des données de test, cache des détections (résultats identiques), test de non-régression sur 5 extraits avec référence figée |
+| 2026-12-04 | Phase 1 de la refonte : paquet `scorefoot` en Python 3.12, configuration TOML, contrats de données, `manifest.json`, commande unique. Résultats identiques à l'octet près, détection comprise |
 | 2026-12-04 | Le projet couvre deux modules : clips par joueur et analyse tactique. Fonctionnalités de la version 1 dans `docs/00-version-1.md`. Coûts et juridique rangés dans `docs/plus-tard/` (version SaaS) |

@@ -1,0 +1,62 @@
+# Réglages par défaut du pipeline score-foot.
+# Chaque seuil indique son unité et, quand il a été mesuré, l'extrait et la date qui le justifient.
+# Une valeur se change ici, jamais dans le code. Tout changement passe le test de non-régression.
+
+[terrain]
+longueur_m = 105.0
+largeur_m = 68.0
+
+[detection]
+modele = "models/yolo11m.pt"     # ⚠️ AGPL-3.0 : recherche uniquement (docs/09-licences.md)
+taille_image = 4096              # px. Pleine résolution : à 640 px, 3 joueurs sur 22 sont trouvés (07-analyse, 3 déc. 2026)
+confiance_min = 0.1              # détections gardées et mises en cache
+peripherique = "mps"             # GPU du Mac
+
+[suivi]
+marge_terrain_m = 6.0            # filtre grossier : un joueur va jusqu'à 5,4 m dehors pour une touche (117093, 3 déc. 2026)
+bytetrack_seuil_activation = 0.25
+bytetrack_memoire_images = 60    # 2 s à 25 images/s
+bytetrack_seuil_appariement = 0.8
+bytetrack_images_consecutives = 3
+pistes_duree_min_s = 1.0         # filtre des trajectoires : durée minimale
+pistes_part_min_terrain = 0.6    # part du temps sur le terrain
+pistes_marge_stricte_m = 0.5
+
+[equipes]
+pas_images = 5                   # couleur mesurée une image sur 5
+bande_haut = 0.15                # haut du maillot : de 15 % à 50 % de la hauteur de la boîte
+bande_bas = 0.50
+bande_gauche = 0.25              # et de 25 % à 75 % de la largeur
+bande_droite = 0.75
+pelouse_teinte_min = 30          # HSV OpenCV (teinte 0-180)
+pelouse_teinte_max = 90
+pelouse_saturation_min = 50
+pixels_min = 8                   # pixels de maillot minimum après retrait de la pelouse
+seuil_autre = 23.0               # premier tri. Seules les valeurs 22 à 24 classent tout juste sur 117093 (4 déc. 2026)
+poids_luminosite = 0.35          # poids de L par rapport à la teinte (a, b)
+seuil_ecarts = 3.2               # écarts typiques au-delà desquels on est gardien ou arbitre (117093 à 0:00 et 2:00, 4 déc. 2026)
+ecart_min_L = 8.0                # écart typique minimal (Lab OpenCV)
+ecart_min_a = 4.0                # la compression vidéo fait varier la teinte de 3 à 5 unités
+ecart_min_b = 4.0
+kmeans_essais = 10
+kmeans_iterations = 50
+kmeans_graine = 0
+gardien_couloir_m = 10.0         # un gardien n'est pas dans les 10 m le long des touches
+gardien_meme_couleur = 25.0      # distance Lab pour rattacher un morceau au gardien
+assistant_couloir_m = 6.0        # un arbitre assistant reste à moins de 6 m d'une touche
+
+[correction]
+pas_images = 1
+score_max = 5.0                  # score de couleur borné à ±5 écarts typiques
+fenetre_s = 1.0                  # lissage du score
+duree_min_s = 1.0                # durée minimale d'une bascule
+marge_min = 3.5                  # vrais échanges 4,4 à 4,8, fausses alertes 2,8 au plus (117093, 4 déc. 2026)
+ecart_max_s = 3.0                # recollage : écart maximal entre deux morceaux
+chevauchement_max_images = 15
+vitesse_max_m_s = 8.0
+tolerance_m = 3.0
+cout_par_seconde = 0.5           # pénalité d'écart dans le coût de recollage
+bord_s = 0.2                     # durée prise en début et fin de morceau pour sa position
+
+[evaluation]
+seuil_iou = 0.5

@@ -56,117 +56,90 @@ Analyse complète : [docs/07-analyse-video-test.md](docs/07-analyse-video-test.m
 
 ## Installation
 
-Les scripts de détection utilisent `device="mps"` en dur : ils tournent **uniquement sur un Mac Apple Silicon**. Testé avec Python 3.9.6, celui du système macOS.
+Mac Apple Silicon (la détection utilise le GPU du Mac, réglage `peripherique = "mps"` dans `configs/defaut.toml`), **Python 3.12**.
 
 ```bash
-/usr/bin/python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+python3.12 -m venv .venv
+.venv/bin/pip install -e ".[recherche,dev]"
 ```
 
-Utilise bien `/usr/bin/python3` : si `python3` pointe vers un Python Homebrew récent (3.14 par exemple), `torch==2.8.0` ne s'installe pas.
-
+- `recherche` installe Ultralytics YOLO (⚠️ AGPL-3.0, recherche uniquement) et PyTorch ; `dev` installe pytest, ruff et l'outil `hf`. Le cœur du paquet n'en dépend pas.
 - ffmpeg est fourni par le paquet `imageio-ffmpeg`, sans installation système.
-- `scipy`, utilisé pour la calibration, est installé avec `ultralytics`.
-- Les poids YOLO (`yolo11s.pt`, `yolo11m.pt`) se téléchargent automatiquement au premier lancement, dans le dossier courant. Lance donc les scripts depuis `models/`.
+- Les poids YOLO se téléchargent automatiquement dans `models/` au premier lancement.
+
+## Organisation du code
+
+Le code est un paquet Python, `src/scorefoot/`, avec une seule commande : `scorefoot`. Tous les seuils sont dans [configs/defaut.toml](configs/defaut.toml), avec leur unité et la mesure qui les justifie. Architecture détaillée : [docs/08-architecture-code.md](docs/08-architecture-code.md).
+
+| Dossier | Contenu |
+|---|---|
+| `src/scorefoot/geometrie/` | Calibration pixels ↔ mètres |
+| `src/scorefoot/detection/` | Interface des détecteurs, YOLO (recherche), cache des détections |
+| `src/scorefoot/suivi/` | Filtre du terrain, ByteTrack, correction par la couleur (découpe et recollage) |
+| `src/scorefoot/equipes/` | Couleur des maillots, classement en équipes, gardiens, arbitres |
+| `src/scorefoot/evaluation/` | Mesures de précision (rappel, IDR, IDF1, changements d'identifiant) |
+| `src/scorefoot/etapes/` | Les trois étapes du pipeline : lecture, calcul, écriture |
+| `src/scorefoot/visu/` | Vidéos annotées et planches de vignettes |
+| `src/scorefoot/schemas.py` | Contrats de données vérifiés entre les étapes |
+| `src/scorefoot/manifest.py` | `manifest.json` : code, réglages, versions et entrées de chaque exécution |
 
 ## Données de test
 
-Le projet utilise **SoccerTrack v2** (licence CC BY 4.0) : des matchs universitaires filmés par une caméra panoramique fixe, en 4096×1080 à 25 fps. Les vidéos et les annotations **ne sont pas dans ce dépôt**.
-
-1. Vidéo et boîtes de suivi de référence, depuis le miroir public :
-   ```bash
-   .venv/bin/hf download trackbench/soccertrack_v2 videos/117093.mp4 annotations/boxes.parquet \
-       --repo-type dataset --local-dir data/raw/soccertrack_v2
-   ```
-2. Points clés du terrain (nécessaires pour la calibration), depuis le dépôt officiel. Il est **à accès restreint** : il faut accepter ses conditions sur Hugging Face, puis se connecter avec `hf auth login`.
-   ```bash
-   .venv/bin/hf download atomscott/soccertrack-v2 raw/117093/117093_keypoints.json \
-       --repo-type dataset --local-dir data/raw/soccertrack_v2_officiel
-   ```
-
-Autres jeux de données et liste complète des fichiers : [docs/05-ressources-donnees.md](docs/05-ressources-donnees.md).
-
-> SoccerTrack v2, Atom Scott et al., [arXiv:2508.01802](https://arxiv.org/abs/2508.01802). Données : [huggingface.co/datasets/atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2).
-
-## Scripts
-
-### `scripts/prototype_suivi.py` : détection, suivi et évaluation
+Le projet utilise **SoccerTrack v2** (licence CC BY 4.0, voir [CREDITS.md](CREDITS.md)) : des matchs universitaires filmés par une caméra panoramique fixe, en 4096×1080 à 25 fps. Les vidéos et les annotations **ne sont pas dans ce dépôt**. Pour les télécharger et vérifier leur empreinte :
 
 ```bash
-mkdir -p models && cd models
-../.venv/bin/python -I ../scripts/prototype_suivi.py \
-    --video ../data/raw/soccertrack_v2/videos/117093.mp4 \
-    --keypoints ../data/raw/soccertrack_v2_officiel/raw/117093/117093_keypoints.json \
-    --debut 0 --duree 30 --sortie ../data/output/prototype_117093 \
-    --gt ../data/raw/soccertrack_v2/annotations/boxes.parquet --sequence 117093
+.venv/bin/hf auth login              # une fois : les points clés sont sur un dépôt à accès restreint
+.venv/bin/scorefoot telecharger      # reprend après une coupure ; --verifier pour vérifier seulement
 ```
 
-Options utiles : `--modele` (par défaut `yolo11m.pt`), `--imgsz` (par défaut 4096, la pleine résolution), `--marge` (par défaut 6 m de tolérance au-delà des lignes). Sans `--gt`, le script ne fait pas d'évaluation.
+La liste des fichiers et leurs empreintes SHA-256 sont dans [tests/regression/donnees.json](tests/regression/donnees.json). Autres jeux de données : [docs/05-ressources-donnees.md](docs/05-ressources-donnees.md).
 
-Sorties dans le dossier `--sortie` :
-- `suivi.mp4` : vidéo annotée, avec les joueurs gardés en couleur et les personnes écartées en gris ;
-- `apercu_milieu.jpg` : une image du milieu de l'extrait ;
-- `trajectoires.parquet` : positions en pixels et en mètres de chaque trajectoire ;
-- `resume.json` : erreur de calibration, mesures de précision et temps de calcul.
-
-Compter 2 à 3 minutes pour 30 s de vidéo.
-
-### `scripts/equipes.py` : équipes, gardiens et arbitres
-
-À lancer après `prototype_suivi.py`, depuis la racine du dépôt. Il lit `trajectoires.parquet` dans le dossier de sortie du prototype.
+## Utilisation
 
 ```bash
-.venv/bin/python -I scripts/equipes.py \
+.venv/bin/scorefoot -v pipeline \
     --video data/raw/soccertrack_v2/videos/117093.mp4 \
-    --dossier data/output/prototype_117093
-```
-
-Sorties dans le même dossier :
-- `equipes.parquet` : équipe, rôle (joueur, gardien, arbitre, arbitre assistant), couleur et pureté de chaque trajectoire ;
-- `equipes_planche.jpg` : une vignette par trajectoire, rangées par classe, pour vérifier d'un coup d'œil ;
-- `equipes.mp4` et `equipes_apercu.jpg` : vidéo annotée (bleu pour l'équipe A, rouge pour l'équipe B, jaune pour les arbitres) ;
-- `resume_equipes.json` : couleurs des équipes, comptes par classe.
-
-`--sans-video` évite le rendu vidéo : il faut alors environ 7 s pour 30 s de match. Le seuil du premier tri (`--seuil-autre`, 23 par défaut) est sensible : voir l'analyse dans [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
-
-### `scripts/correction_suivi.py` : correction du suivi par la couleur
-
-À lancer après `equipes.py`, depuis la racine du dépôt.
-
-```bash
-.venv/bin/python -I scripts/correction_suivi.py \
-    --video data/raw/soccertrack_v2/videos/117093.mp4 \
-    --dossier data/output/prototype_117093 \
+    --points-cles data/raw/soccertrack_v2_officiel/raw/117093/117093_keypoints.json \
+    --debut 0 --duree 30 --dossier data/output/essai_117093 \
     --gt data/raw/soccertrack_v2/annotations/boxes.parquet --sequence 117093
 ```
 
-Sorties dans le même dossier :
-- `trajectoires_corrigees.parquet` : une trajectoire par joueur, numérotée de 1 à 22, avec son équipe et son rôle, sans les arbitres ;
-- `suivi_corrige.mp4` et `suivi_corrige_apercu.jpg` : vidéo annotée ;
-- `resume_correction.json` : coupes, recollages et, avec `--gt`, l'évaluation à chaque étape.
+`pipeline` enchaîne les trois étapes ; on peut aussi les lancer une par une avec `scorefoot suivi`, `scorefoot equipes` et `scorefoot correction`. Options communes : `--config` (un autre fichier de réglages), `--sans-video` (pas de vidéo annotée). Sans `--gt`, pas d'évaluation.
 
-Le seuil principal est `--marge-min` (3,5 par défaut) : la force minimale d'une bascule de couleur pour couper une trajectoire. `--sans-video` évite le rendu vidéo.
+Sorties dans le dossier :
 
-### `scripts/regression.py` : test de non-régression
+| Fichier | Étape | Contenu |
+|---|---|---|
+| `detections.parquet` + `.json` | suivi | Détections brutes en cache, avec les réglages qui les ont produites. `--recalculer` relance la détection |
+| `trajectoires.parquet` | suivi | Positions en pixels et en mètres de chaque trajectoire |
+| `resume.json` | suivi | Erreur de calibration, mesures de précision, temps de calcul |
+| `suivi.mp4`, `apercu_milieu.jpg` | suivi | Vidéo annotée : joueurs gardés en couleur, personnes écartées en gris |
+| `equipes.parquet`, `resume_equipes.json` | équipes | Équipe, rôle, couleur et pureté de chaque trajectoire |
+| `equipes_planche.jpg` | équipes | Une vignette par trajectoire, rangées par classe |
+| `equipes.mp4`, `equipes_apercu.jpg` | équipes | Bleu pour l'équipe A, rouge pour l'équipe B, jaune pour les arbitres |
+| `trajectoires_corrigees.parquet`, `resume_correction.json` | correction | Une trajectoire par joueur (1 à 22), coupes, recollages, évaluation |
+| `suivi_corrige.mp4`, `suivi_corrige_apercu.jpg` | correction | Vidéo du suivi corrigé |
+| `manifest.json` | toutes | Commit, réglages, versions, empreintes des entrées et durée de chaque étape |
 
-À lancer avant chaque commit qui touche au pipeline. Il relance suivi, équipes et correction sur les 5 extraits de référence (à partir des détections en cache) et compare 8 mesures à [tests/regression/reference.json](tests/regression/reference.json). Une mesure qui se dégrade bloque (code de sortie 1).
+Compter environ 2 minutes de détection pour 30 s de vidéo, puis quelques secondes pour le reste.
+
+## Tests de non-régression
+
+À lancer **avant chaque commit qui touche au pipeline**. La commande relance les trois étapes sur les 5 extraits de référence et compare 8 mesures à [tests/regression/reference.json](tests/regression/reference.json). Une mesure qui se dégrade bloque (code de sortie 1).
 
 ```bash
-.venv/bin/python -I scripts/telecharger_donnees.py   # une fois : vidéos, annotations, points clés
-.venv/bin/python -I scripts/regression.py --complet  # une fois : crée le cache des détections (10 à 12 min)
-.venv/bin/python -I scripts/regression.py            # ensuite : environ 2 min
+.venv/bin/scorefoot regression --complet   # une fois : crée le cache des détections (10 à 12 min)
+.venv/bin/scorefoot regression             # ensuite : environ 1 min
 ```
 
-Si une mesure s'améliore, enregistrer la nouvelle référence avec `--mettre-a-jour` dans le même commit.
+Si une mesure s'améliore, enregistrer la nouvelle référence avec `--mettre-a-jour`, dans le même commit, en expliquant pourquoi.
 
-### `scripts/test_detection.py` : comparaison des réglages YOLO
-
-Compare `yolo11s` et `yolo11m` à plusieurs résolutions et en tuiles, sur une seule image, par rapport aux 22 joueurs annotés.
+## Qualité du code
 
 ```bash
-mkdir -p ../data/output/analyse_117093   # depuis models/
-../.venv/bin/python -I ../scripts/test_detection.py \
-    ../data/raw/soccertrack_v2/videos/117093.mp4 \
-    ../data/raw/soccertrack_v2/annotations/boxes.parquet 117093 3000 \
-    ../data/output/analyse_117093
+.venv/bin/ruff check src && .venv/bin/ruff format --check src
 ```
+
+## Recherche
+
+[scripts/test_detection.py](scripts/test_detection.py) compare `yolo11s` et `yolo11m` à plusieurs résolutions et en tuiles, sur une seule image, par rapport aux 22 joueurs annotés. C'est un script de recherche, hors du paquet.

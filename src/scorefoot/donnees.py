@@ -1,38 +1,31 @@
-"""Télécharge les fichiers de référence des tests de non-régression et vérifie leur empreinte.
+"""Téléchargement et vérification des fichiers de référence des tests.
 
 La liste des fichiers et leurs empreintes SHA-256 sont dans tests/regression/donnees.json.
 - Fichiers publics : téléchargement HTTP avec reprise après une coupure (en-tête Range).
 - Fichiers à accès restreint (dépôt officiel atomscott/soccertrack-v2) : il faut avoir
   accepté les conditions sur Hugging Face et s'être connecté avec `.venv/bin/hf auth login`.
 Un fichier déjà présent avec la bonne empreinte n'est pas retéléchargé.
-
-Usage (depuis la racine du dépôt) :
-    .venv/bin/python -I scripts/telecharger_donnees.py            # télécharge ce qui manque
-    .venv/bin/python -I scripts/telecharger_donnees.py --verifier # vérifie seulement
 """
-import argparse
-import hashlib
+
+from __future__ import annotations
+
 import json
-import sys
+import logging
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-RACINE = Path(__file__).resolve().parent.parent
+from scorefoot.config import RACINE
+from scorefoot.manifest import empreinte
+
+log = logging.getLogger(__name__)
+
 LISTE = RACINE / "tests/regression/donnees.json"
 URL = "https://huggingface.co/datasets/{depot}/resolve/main/{fichier}"
 
 
-def sha256(chemin):
-    h = hashlib.sha256()
-    with open(chemin, "rb") as f:
-        for bloc in iter(lambda: f.read(1 << 20), b""):
-            h.update(bloc)
-    return h.hexdigest()
-
-
-def telecharger_public(url, chemin, taille, essais=40):
+def telecharger_public(url: str, chemin: Path, taille: int | None, essais: int = 40) -> None:
     """Téléchargement HTTP avec reprise : en cas de coupure, on repart de la taille déjà reçue."""
     partiel = chemin.with_suffix(chemin.suffix + ".partiel")
     for essai in range(1, essais + 1):
@@ -53,31 +46,29 @@ def telecharger_public(url, chemin, taille, essais=40):
             if not taille or partiel.stat().st_size >= taille:
                 break
         except (urllib.error.URLError, OSError) as e:
-            print("    coupure (%s), reprise %d/%d dans 5 s" % (e, essai, essais), flush=True)
+            log.warning("coupure (%s), reprise %d/%d dans 5 s", e, essai, essais)
             time.sleep(5)
     partiel.replace(chemin)
 
 
-def telecharger_restreint(depot, fichier, chemin):
-    from huggingface_hub import hf_hub_download
+def telecharger_restreint(depot: str, fichier: str, chemin: Path) -> None:
+    from huggingface_hub import hf_hub_download  # dépendance de développement
+
     source = hf_hub_download(depot, fichier, repo_type="dataset", local_dir=str(chemin.parent.parent.parent))
     if Path(source).resolve() != chemin.resolve():
         Path(source).replace(chemin)
 
 
-def main():
-    a = argparse.ArgumentParser()
-    a.add_argument("--verifier", action="store_true", help="vérifie les empreintes sans rien télécharger")
-    args = a.parse_args()
-
+def executer(verifier_seulement: bool = False) -> int:
+    """Télécharge ce qui manque et vérifie tout. Renvoie le nombre d'erreurs."""
     erreurs = 0
     for d in json.load(open(LISTE))["fichiers"]:
         chemin = RACINE / d["chemin"]
-        if chemin.exists() and sha256(chemin) == d["sha256"]:
+        if chemin.exists() and empreinte(chemin) == d["sha256"]:
             print("ok        %s" % d["chemin"])
             continue
-        if args.verifier:
-            print("MANQUANT  %s" % d["chemin"] if not chemin.exists() else "DIFFÉRENT %s" % d["chemin"])
+        if verifier_seulement:
+            print(("MANQUANT  %s" if not chemin.exists() else "DIFFÉRENT %s") % d["chemin"])
             erreurs += 1
             continue
         print("télécharge %s" % d["chemin"], flush=True)
@@ -86,13 +77,9 @@ def main():
             telecharger_public(URL.format(depot=d["depot"], fichier=d["fichier_depot"]), chemin, d.get("taille"))
         else:
             telecharger_restreint(d["depot"], d["fichier_depot"], chemin)
-        if sha256(chemin) != d["sha256"]:
+        if empreinte(chemin) != d["sha256"]:
             print("ERREUR    empreinte différente : %s" % d["chemin"])
             erreurs += 1
         else:
             print("ok        %s" % d["chemin"])
-    sys.exit(1 if erreurs else 0)
-
-
-if __name__ == "__main__":
-    main()
+    return erreurs

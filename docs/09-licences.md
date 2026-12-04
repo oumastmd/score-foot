@@ -72,6 +72,8 @@ Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.
 
 ### Bibliothèques installées
 
+Depuis le 4 décembre 2026 : Python 3.12, dépendances épinglées dans [pyproject.toml](../pyproject.toml), mêmes versions qu'avant.
+
 | Bibliothèque | Version | Licence | Statut |
 |---|---|---|---|
 | `ultralytics` | 8.4.226 | AGPL-3.0 | ⚠️ Recherche uniquement, à remplacer |
@@ -82,7 +84,8 @@ Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.
 | `numpy`, `pandas`, `scipy` | 1.26.4, 2.3.3, 1.13.1 | BSD-3-Clause | ✅ |
 | `pyarrow` | 21.0.0 | Apache 2.0 | ✅ |
 | `huggingface_hub` | 1.8.0 | Apache 2.0 | ✅ Outil de téléchargement |
-| `SoccerNet` | 0.2.0 | MIT (le code ; les données sont sous NDA) | ✅ Code seulement, aucune donnée téléchargée |
+| `SoccerNet` | 0.2.0 | MIT (le code ; les données sont sous NDA) | Retiré le 4 décembre 2026 (inutilisé), aucune donnée téléchargée |
+| `pytest`, `ruff` | 9.2.0, 0.17.6 | MIT | ✅ Outils de développement (ajoutés le 4 décembre 2026) |
 
 ### Ressources étudiées mais non utilisées
 

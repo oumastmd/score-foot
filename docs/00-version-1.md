@@ -16,12 +16,12 @@ Pas de site web, pas de compte, pas de paiement : la version 1 sert à prouver q
 | # | Fonctionnalité | Sortie | État |
 |---|---|---|---|
 | S1 | Calibration du terrain (pixels → mètres) | conversion pixels ↔ mètres | ⚠️ Avec les points clés fournis par le dataset. À faire : points cliqués par l'utilisateur |
-| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [prototype_suivi.py](../scripts/prototype_suivi.py), mais avec YOLO11 (AGPL-3.0, interdit dans le produit) : à remplacer, voir [09-licences.md](09-licences.md) |
-| S3 | Équipes, gardiens et arbitres par la couleur des maillots | `equipes.parquet` | ⚠️ [equipes.py](../scripts/equipes.py) : juste sur le clip 117093, échoue sur 2 matchs sur 3 (voir plus bas) |
-| S4 | Correction du suivi par la couleur (découpe aux échanges, recollage) | `trajectoires_corrigees.parquet` | ⚠️ [correction_suivi.py](../scripts/correction_suivi.py) : dépend de S3 |
+| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [etapes/suivi.py](../src/scorefoot/etapes/suivi.py), mais avec YOLO11 (AGPL-3.0, interdit dans le produit) : à remplacer, voir [09-licences.md](09-licences.md) |
+| S3 | Équipes, gardiens et arbitres par la couleur des maillots | `equipes.parquet` | ⚠️ [equipes/classement.py](../src/scorefoot/equipes/classement.py) : juste sur le clip 117093, échoue sur 2 matchs sur 3 (voir plus bas) |
+| S4 | Correction du suivi par la couleur (découpe aux échanges, recollage) | `trajectoires_corrigees.parquet` | ⚠️ [suivi/correction.py](../src/scorefoot/suivi/correction.py) : dépend de S3 |
 | S5 | Détection et suivi du ballon | trajectoire du ballon en mètres | ❌ À faire |
 | S6 | Possession : qui a le ballon, image par image | séquences de possession | ❌ À faire |
-| S7 | Lancement en une commande sur une vidéo | dossier de sorties complet | ⚠️ [valider.py](../scripts/valider.py) enchaîne S2 à S4 sur des extraits |
+| S7 | Lancement en une commande sur une vidéo | dossier de sorties complet | ✅ `scorefoot pipeline` enchaîne S2 à S4 ; `scorefoot regression` sur les extraits de référence |
 
 ## Module A : clips par joueur
 
@@ -64,7 +64,7 @@ Mesurés sur les extraits de validation SoccerTrack v2 (voir [07-analyse-video-t
 
 ## État de la validation (4 décembre 2026)
 
-Chaîne S2 → S4 sur 30 s par extrait ([valider.py](../scripts/valider.py)). « Par équipe » : joueurs de champ + gardien présents sur une image type ; il en faut 10 + 1.
+Chaîne S2 → S4 sur 30 s par extrait (`scorefoot regression`). « Par équipe » : joueurs de champ + gardien présents sur une image type ; il en faut 10 + 1.
 
 | Extrait | Équipe A | Équipe B | Arbitres par image | IDF1 avant → après |
 |---|---|---|---|---|

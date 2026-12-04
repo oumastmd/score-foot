@@ -21,3 +21,12 @@ models/
 # Système
 .DS_Store
 *.log
+
+# Environnements et paquets
+.venv*/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+
+# Téléchargements interrompus
+*.partiel

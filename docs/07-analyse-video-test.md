@@ -44,7 +44,7 @@ Conclusions :
 - Dans le produit, on n'aura pas ce fichier. Il faudra soit faire cliquer quelques points du terrain par l'utilisateur à l'upload, soit détecter automatiquement les points clés (dataset Roboflow `football-field-detection`).
 - Le fichier `camera_intrinsics.npz` contient des objets Python sérialisés (pickle) : ne pas l'ouvrir avec `allow_pickle=True`. On n'en a pas besoin.
 
-## Prototype de suivi ([scripts/prototype_suivi.py](../scripts/prototype_suivi.py))
+## Prototype de suivi ([scorefoot/etapes/suivi.py](../src/scorefoot/etapes/suivi.py))
 
 1. Détection YOLO (yolo11m, COCO) en pleine résolution (`imgsz=4096`), seuil de confiance 0,1.
 2. Filtre grossier : pieds à moins de 6 m des lignes. Avec 2 m, un joueur parti chercher le ballon pour une touche (jusqu'à 5,4 m dehors) disparaissait plus de 2 s et revenait avec un nouvel identifiant ; corrigé le 3 décembre 2026.
@@ -81,7 +81,7 @@ Corrections prévues, de la plus simple à la plus lourde :
 4. **Re-ID et numéro** pour les échanges entre coéquipiers.
 5. À tester aussi : un tracker qui utilise l'apparence (BoT-SORT avec Re-ID).
 
-## Équipes par la couleur des maillots ([scripts/equipes.py](../scripts/equipes.py))
+## Équipes par la couleur des maillots ([scorefoot/equipes/classement.py](../src/scorefoot/equipes/classement.py))
 
 Analyse du 4 décembre 2026, sur les 33 trajectoires gardées par le prototype de suivi (30 s). Sorties dans `data/output/prototype_117093/` : `equipes.parquet`, `equipes_planche.jpg` (une vignette par trajectoire, rangées par classe), `equipes.mp4` et `equipes_apercu.jpg`, `resume_equipes.json`.
 
@@ -129,7 +129,7 @@ Pour chaque joueur de champ, on regarde à chaque image si la couleur correspond
 
 La couleur est donc **fiable par trajectoire** et **utile pour repérer les échanges entre adversaires**, mais trop bruitée image par image pour couper une trajectoire sans précaution. Accord image par image selon la taille du joueur : 77 % sous 45 px de haut, 89 % entre 60 et 80 px.
 
-## Correction du suivi par la couleur ([scripts/correction_suivi.py](../scripts/correction_suivi.py))
+## Correction du suivi par la couleur ([scorefoot/suivi/correction.py](../src/scorefoot/suivi/correction.py))
 
 ### Vraies bascules et fausses alertes
 

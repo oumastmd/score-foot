@@ -11,30 +11,40 @@ Règles pendant toute la refonte :
 
 | Étape | Détail | Critère de fin |
 |---|---|---|
-| 0.1 | Script `scripts/telecharger_donnees.py` : télécharge les 4 vidéos de référence, les annotations et les points clés, avec reprise en cas de coupure et vérification SHA-256 | Un clone neuf retrouve exactement les mêmes fichiers |
+| 0.1 | Script de téléchargement : télécharge les 4 vidéos de référence, les annotations et les points clés, avec reprise en cas de coupure et vérification SHA-256 | Un clone neuf retrouve exactement les mêmes fichiers |
 | 0.2 | Figer les résultats actuels des 5 extraits dans `tests/regression/reference.json`, avec la version du code (commit) | Fichier versionné |
 | 0.3 | Mettre la détection en cache (`detections.parquet`) pour les 5 extraits | Les étapes suivantes se relancent en quelques secondes |
 
 **Fin de phase 0** : on peut répondre en quelques secondes à la question « est-ce que mon changement a dégradé quelque chose ? »
 
 Réalisé :
-- [scripts/telecharger_donnees.py](../scripts/telecharger_donnees.py) et [tests/regression/donnees.json](../tests/regression/donnees.json) : 9 fichiers, empreintes vérifiées, téléchargement public et restreint testés.
+- Téléchargement vérifié (aujourd'hui [scorefoot/donnees.py](../src/scorefoot/donnees.py), `scorefoot telecharger`) et [tests/regression/donnees.json](../tests/regression/donnees.json) : 9 fichiers, empreintes vérifiées, téléchargement public et restreint testés.
 - Cache des détections dans `prototype_suivi.py` (`detections.parquet` + réglages dans `detections.json`, refus si les réglages changent, `--recalculer`, `--sans-video`). Vérifié sur les 5 extraits : trajectoires **identiques à l'octet près** entre l'ancien code, le nouveau code avec YOLO et le nouveau code depuis le cache.
-- [scripts/regression.py](../scripts/regression.py) et [tests/regression/reference.json](../tests/regression/reference.json) : 8 mesures contrôlées par extrait, avec sens et tolérance. Environ 2 minutes pour les 5 extraits depuis le cache, 10 à 12 minutes avec `--complet`. Deux exécutions successives donnent exactement les mêmes chiffres.
+- Non-régression (aujourd'hui [scorefoot/regression.py](../src/scorefoot/regression.py), `scorefoot regression`) et [tests/regression/reference.json](../tests/regression/reference.json) : 8 mesures contrôlées par extrait, avec sens et tolérance. Environ 2 minutes pour les 5 extraits depuis le cache, 10 à 12 minutes avec `--complet`. Deux exécutions successives donnent exactement les mêmes chiffres.
 
-## Phase 1 : restructuration sans changement de comportement
+## Phase 1 : restructuration sans changement de comportement ✅ (4 décembre 2026)
 
 | Étape | Détail | Critère de fin |
 |---|---|---|
-| 1.1 | Passer en **Python 3.12** (venv avec `uv`), `pyproject.toml` avec dépendances épinglées | Les résultats de référence sont identiques en 3.12 |
+| 1.1 | Passer en **Python 3.12**, `pyproject.toml` avec dépendances épinglées | Les résultats de référence sont identiques en 3.12 |
 | 1.2 | Créer `src/scorefoot/` et y déplacer le code par modules (`geometrie`, `suivi`, `equipes`, `evaluation`, `io`) | Résultats identiques à la référence, à la décimale près |
-| 1.3 | `configs/defaut.yaml` : sortir tous les seuils du code | Aucun nombre magique restant (vérifié par relecture) |
-| 1.4 | `schemas.py` et `io/tables.py` : vérification des contrats de données entre étapes | Un fichier mal formé fait échouer avec un message clair |
+| 1.3 | `configs/defaut.toml` : sortir tous les seuils du code | Aucun nombre magique restant (vérifié par relecture) |
+| 1.4 | `schemas.py` : vérification des contrats de données entre étapes | Un fichier mal formé fait échouer avec un message clair |
 | 1.5 | `manifest.json` à chaque exécution | Chaque dossier de sortie dit avec quel code et quels réglages il a été produit |
-| 1.6 | Interface en ligne de commande : `scorefoot run`, `scorefoot etape`, `scorefoot valider`, `scorefoot regression` | Les anciens scripts sont supprimés |
+| 1.6 | Interface en ligne de commande : `scorefoot suivi`, `equipes`, `correction`, `pipeline`, `regression`, `telecharger` | Les anciens scripts sont supprimés |
 | 1.7 | `ruff`, typage, `logging` | `ruff check` sans erreur |
 
 **Fin de phase 1** : même comportement, code rangé, `scorefoot regression` vert.
+
+Réalisé :
+- Python 3.12 (Homebrew) avec exactement les mêmes versions de numpy, pandas, scipy, opencv, supervision, torch et ultralytics. `SoccerNet` retiré (inutilisé). Dépendances séparées : cœur (licences permissives), `recherche` (Ultralytics AGPL, torch), `dev` (pytest, ruff, huggingface_hub).
+- Paquet `src/scorefoot/` (voir l'arborescence dans [08-architecture-code.md](08-architecture-code.md)). Le calcul de l'IoU de l'évaluation passe de torchvision à numpy : l'évaluation ne dépend plus de torch.
+- [configs/defaut.toml](../configs/defaut.toml) : 47 réglages, avec unité et justification. Une clé inconnue ou manquante fait échouer le chargement.
+- Contrats de données sur `detections`, `trajectoires`, `equipes` et `trajectoires_corrigees`. `manifest.json` dans chaque dossier de sortie.
+- Commande `scorefoot` ; les 6 anciens scripts et `requirements.txt` sont supprimés.
+- `ruff check` et `ruff format` propres ; `logging` au lieu de `print` dans les étapes.
+- **Vérification** : sur les 5 extraits, détections, trajectoires, équipes, trajectoires corrigées et résumés **identiques à l'octet près** entre l'ancien code (Python 3.9) et le nouveau paquet (Python 3.12), détection comprise (`scorefoot regression --complet`). La non-régression rapide passe de 2 à 1 minute (plus de sous-processus).
+- Reste pour la phase 2 : les annotations de type sont présentes sur les fonctions publiques, mais aucun vérificateur de types n'est encore lancé.
 
 ## Phase 2 : tests
 

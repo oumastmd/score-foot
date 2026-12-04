@@ -15,51 +15,58 @@ Ce document décrit **comment le code doit être organisé** pour être propre, 
 
 ## Arborescence
 
+État réel après la phase 1 de la refonte (4 décembre 2026). Les dossiers marqués « plus tard » arriveront avec leurs fonctionnalités.
+
 ```
 score-foot/
-├── pyproject.toml              # paquet, dépendances épinglées, pytest, ruff
+├── pyproject.toml              # paquet, dépendances épinglées (cœur / recherche / dev), pytest, ruff
 ├── configs/
-│   └── defaut.yaml             # tous les seuils, documentés
+│   └── defaut.toml             # tous les seuils, avec unité et justification
 ├── src/scorefoot/
-│   ├── config.py               # chargement et validation de la configuration
-│   ├── schemas.py              # contrats de données entre étapes
-│   ├── manifest.py             # traçabilité de chaque exécution
-│   ├── cli.py                  # commandes : run, etape, valider, regression
-│   ├── pipeline.py             # enchaînement des étapes, reprise, cache
+│   ├── config.py               # chargement de la configuration ; clé inconnue ou manquante = erreur
+│   ├── schemas.py              # contrats de données entre étapes, vérifiés à l'écriture et à la lecture
+│   ├── manifest.py             # traçabilité de chaque exécution (manifest.json)
+│   ├── cli.py                  # commande `scorefoot` : suivi, equipes, correction, pipeline, regression, telecharger
+│   ├── regression.py           # test de non-régression sur les extraits de référence
+│   ├── donnees.py              # téléchargement et vérification SHA-256 des données de test
+│   ├── etapes/                 # les étapes du pipeline : lecture, calcul, écriture, manifest
+│   │   ├── suivi.py
+│   │   ├── equipes.py
+│   │   └── correction.py
 │   ├── io/
-│   │   ├── video.py            # lecture image par image, écriture ffmpeg
-│   │   ├── tables.py           # Parquet / JSON avec vérification de schéma
-│   │   └── soccertrack.py      # annotations et calibration du dataset de test
+│   │   ├── video.py            # informations d'une vidéo, écriture ffmpeg
+│   │   └── soccertrack.py      # annotations du dataset de test
 │   ├── geometrie/
-│   │   ├── terrain.py          # dimensions, lignes, contour
-│   │   └── calibration.py      # pixels ↔ mètres (spline, plus tard homographie)
+│   │   └── calibration.py      # pixels ↔ mètres (spline ; plus tard homographie)
 │   ├── detection/
 │   │   ├── interface.py        # Detecteur : image → boîtes, scores, classes
-│   │   ├── rfdetr.py           # détecteur du produit (Apache 2.0)
-│   │   └── ultralytics.py      # recherche uniquement (AGPL), option non installée par défaut
+│   │   ├── cache.py            # cache des détections, refusé si les réglages ont changé
+│   │   └── yolo_ultralytics.py # recherche uniquement (AGPL) ; plus tard : rfdetr.py (Apache 2.0)
 │   ├── suivi/
-│   │   ├── filtres.py          # filtre terrain, filtre des trajectoires
-│   │   ├── en_ligne.py         # ByteTrack / OC-SORT via `trackers`
-│   │   ├── lissage.py          # lissage des positions en mètres, contrôle de vitesse
-│   │   └── recollage.py        # découpe et recollage hors ligne
+│   │   ├── filtres.py          # filtre du terrain, filtre des trajectoires
+│   │   ├── en_ligne.py         # ByteTrack (`supervision` ; plus tard `trackers`)
+│   │   └── correction.py       # découpe aux échanges, recollage, renumérotation
 │   ├── equipes/
 │   │   ├── couleur.py          # couleur du maillot d'une boîte
-│   │   ├── classement.py       # équipes, gardiens, arbitres
-│   │   └── coherence.py        # score de couleur image par image, bascules
-│   ├── ballon/                 # plus tard : détection, suivi, interpolation
+│   │   └── classement.py       # équipes, gardiens, arbitres, pureté
+│   ├── evaluation/
+│   │   └── metriques.py        # IoU, appariement hongrois, rappel, IDR, IDF1, changements
+│   ├── visu/
+│   │   └── annotations.py      # vidéos annotées, planche de vignettes (aucun calcul)
+│   ├── ballon/                 # plus tard
 │   ├── possession/             # plus tard
 │   ├── clips/                  # module A, plus tard
-│   ├── tactique/               # module B, plus tard
-│   └── evaluation/
-│       ├── appariement.py      # IoU, algorithme hongrois
-│       └── metriques.py        # rappel, IDR, IDF1, changements d'identifiant
+│   └── tactique/               # module B, plus tard
 ├── tests/
-│   ├── unitaires/              # rapides, sans vidéo, sans GPU
-│   ├── integration/            # petite vidéo synthétique générée par le test
-│   └── regression/             # extraits de référence, résultats attendus versionnés
-├── scripts/                    # utilitaires ponctuels (téléchargement des données)
+│   ├── unitaires/              # phase 2 : rapides, sans vidéo, sans GPU
+│   ├── integration/            # phase 2 : vidéo synthétique et faux détecteur
+│   └── regression/             # donnees.json (empreintes) et reference.json (mesures attendues)
+├── scripts/                    # recherche ponctuelle, hors du paquet (test_detection.py)
 └── docs/
 ```
+
+Principe de découpage : **`etapes/` est le seul endroit qui lit et écrit des fichiers** (avec `io/`, `visu/` et `manifest.py`). Les modules de calcul (`geometrie`, `suivi`, `equipes`, `evaluation`) reçoivent et renvoient des tableaux : c'est ce qui permet de les tester sans vidéo.
+
 
 ## Contrats de données entre étapes
 

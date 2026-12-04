@@ -1,0 +1,129 @@
+"""Configuration du pipeline : tous les seuils, lus depuis un fichier TOML.
+
+Les valeurs par défaut sont dans `configs/defaut.toml`. Une clé inconnue ou manquante
+fait échouer le chargement : une faute de frappe ne doit jamais passer inaperçue.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+CONFIG_DEFAUT = RACINE / "configs" / "defaut.toml"
+
+
+@dataclass(frozen=True)
+class Terrain:
+    longueur_m: float
+    largeur_m: float
+
+
+@dataclass(frozen=True)
+class Detection:
+    modele: str
+    taille_image: int
+    confiance_min: float
+    peripherique: str
+
+
+@dataclass(frozen=True)
+class Suivi:
+    marge_terrain_m: float
+    bytetrack_seuil_activation: float
+    bytetrack_memoire_images: int
+    bytetrack_seuil_appariement: float
+    bytetrack_images_consecutives: int
+    pistes_duree_min_s: float
+    pistes_part_min_terrain: float
+    pistes_marge_stricte_m: float
+
+
+@dataclass(frozen=True)
+class Equipes:
+    pas_images: int
+    bande_haut: float
+    bande_bas: float
+    bande_gauche: float
+    bande_droite: float
+    pelouse_teinte_min: int
+    pelouse_teinte_max: int
+    pelouse_saturation_min: int
+    pixels_min: int
+    seuil_autre: float
+    poids_luminosite: float
+    seuil_ecarts: float
+    ecart_min_L: float
+    ecart_min_a: float
+    ecart_min_b: float
+    kmeans_essais: int
+    kmeans_iterations: int
+    kmeans_graine: int
+    gardien_couloir_m: float
+    gardien_meme_couleur: float
+    assistant_couloir_m: float
+
+
+@dataclass(frozen=True)
+class Correction:
+    pas_images: int
+    score_max: float
+    fenetre_s: float
+    duree_min_s: float
+    marge_min: float
+    ecart_max_s: float
+    chevauchement_max_images: int
+    vitesse_max_m_s: float
+    tolerance_m: float
+    cout_par_seconde: float
+    bord_s: float
+
+
+@dataclass(frozen=True)
+class Evaluation:
+    seuil_iou: float
+
+
+@dataclass(frozen=True)
+class Config:
+    terrain: Terrain
+    detection: Detection
+    suivi: Suivi
+    equipes: Equipes
+    correction: Correction
+    evaluation: Evaluation
+
+    def en_dict(self) -> dict:
+        return asdict(self)
+
+
+def _section(classe, valeurs: dict, nom: str):
+    attendues = {f.name for f in fields(classe)}
+    inconnues, manquantes = set(valeurs) - attendues, attendues - set(valeurs)
+    if inconnues or manquantes:
+        raise ValueError(
+            "Section [%s] : clés inconnues %s, clés manquantes %s" % (nom, sorted(inconnues), sorted(manquantes))
+        )
+    return classe(**valeurs)
+
+
+def charger_config(chemin: str | Path | None = None, modifications: dict | None = None) -> Config:
+    """Charge la configuration. `modifications` remplace des valeurs : {"equipes": {"seuil_ecarts": 3.0}}."""
+    with open(chemin or CONFIG_DEFAUT, "rb") as f:
+        brut = tomllib.load(f)
+    for section, valeurs in (modifications or {}).items():
+        brut.setdefault(section, {}).update(valeurs)
+    sections = {f.name: f.type for f in fields(Config)}
+    inconnues = set(brut) - set(sections)
+    if inconnues:
+        raise ValueError("Sections inconnues dans la configuration : %s" % sorted(inconnues))
+    classes = {
+        "terrain": Terrain,
+        "detection": Detection,
+        "suivi": Suivi,
+        "equipes": Equipes,
+        "correction": Correction,
+        "evaluation": Evaluation,
+    }
+    return Config(**{nom: _section(classes[nom], brut.get(nom, {}), nom) for nom in classes})
