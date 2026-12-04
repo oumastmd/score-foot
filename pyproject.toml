@@ -37,6 +37,8 @@ dev = [
     "pytest==9.2.0",           # MIT
     "ruff==0.17.6",            # MIT
     "huggingface_hub==1.8.0",  # Apache 2.0 : téléchargement des données de test
+    "kaggle==2.2.5",           # Apache 2.0 : notebooks et GPU Kaggle en ligne de commande
+    "six==1.17.0",             # MIT : dépendance oubliée par kaggle 2.2.5
 ]
 
 [project.scripts]

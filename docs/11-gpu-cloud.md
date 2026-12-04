@@ -10,7 +10,7 @@ Affiner RF-DETR Medium sur des tuiles de SoccerTrack v2 (quelques milliers d'ima
 
 | Fournisseur | Type | GPU et prix indicatif / heure | Points forts | Points faibles |
 |---|---|---|---|---|
-| **Kaggle** | Gratuit | T4 ou P100 (16 Go), environ 30 h/semaine, sessions de 12 h | Gratuit, parfait pour tester le script | Vieilles cartes, lentes ; quota variable |
+| **Kaggle** | Gratuit | T4 ou P100 (16 Go), **30 h de GPU et 20 h de TPU par semaine** (quota de notre compte, vérifié le 4 décembre 2026 avec le serveur MCP), sessions de 12 h | Gratuit, parfait pour tester le script | Vieilles cartes, lentes ; quota variable |
 | **Google Colab** | Payant à l'usage | 10 $ les 100 unités ; T4 ≈ 0,12 $/h, A100 40 Go ≈ 0,54 $/h | Simple | Sessions parfois coupées ; tarifs changeants |
 | **RunPod** (Community Cloud) | Location | RTX 4090 ≈ 0,34 $, L40S ≈ 0,79 $, A100 80 Go ≈ 1,19 à 1,39 $, H100 ≈ 1,99 à 2,69 $ | Meilleur rapport prix/simplicité | Machines d'hébergeurs tiers |
 | **RunPod** (Secure Cloud) | Location | RTX 4090 ≈ 0,74 à 0,89 $, A100 ≈ 1,59 à 1,79 $, H100 ≈ 2,89 à 4,39 $ | Centres de données certifiés | Environ 2 fois plus cher |
