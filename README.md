@@ -4,7 +4,9 @@
 - **des clips par joueur** : chacune de ses actions avec le ballon, de quelques secondes avant la réception jusqu'à la passe, au tir ou à la perte de balle ;
 - **une analyse tactique** : mini-carte, formation, bloc, pressing, physique et rapport de match.
 
-Les fonctionnalités de la version 1 et l'ordre de travail sont dans [docs/00-version-1.md](docs/00-version-1.md).
+Les fonctionnalités de la version 1 et l'ordre de travail sont dans [docs/00-version-1.md](docs/00-version-1.md). L'architecture cible du code est dans [docs/08-architecture-code.md](docs/08-architecture-code.md), et le plan de refonte dans [docs/10-plan-refonte.md](docs/10-plan-refonte.md).
+
+> ⚠️ **Licence** : le prototype utilise Ultralytics YOLO11, sous **AGPL-3.0**, incompatible avec un produit commercial fermé. Il doit être remplacé avant tout usage commercial. Voir [docs/09-licences.md](docs/09-licences.md).
 
 **État :** prototype de recherche. Aujourd'hui, le code **détecte et suit les joueurs** sur un extrait de vidéo et **les range par équipe**. Il ne produit **pas encore de clips** : ballon, possession, actions et montage restent à faire.
 

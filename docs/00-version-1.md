@@ -16,7 +16,7 @@ Pas de site web, pas de compte, pas de paiement : la version 1 sert à prouver q
 | # | Fonctionnalité | Sortie | État |
 |---|---|---|---|
 | S1 | Calibration du terrain (pixels → mètres) | conversion pixels ↔ mètres | ⚠️ Avec les points clés fournis par le dataset. À faire : points cliqués par l'utilisateur |
-| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [prototype_suivi.py](../scripts/prototype_suivi.py) |
+| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [prototype_suivi.py](../scripts/prototype_suivi.py), mais avec YOLO11 (AGPL-3.0, interdit dans le produit) : à remplacer, voir [09-licences.md](09-licences.md) |
 | S3 | Équipes, gardiens et arbitres par la couleur des maillots | `equipes.parquet` | ⚠️ [equipes.py](../scripts/equipes.py) : juste sur le clip 117093, échoue sur 2 matchs sur 3 (voir plus bas) |
 | S4 | Correction du suivi par la couleur (découpe aux échanges, recollage) | `trajectoires_corrigees.parquet` | ⚠️ [correction_suivi.py](../scripts/correction_suivi.py) : dépend de S3 |
 | S5 | Détection et suivi du ballon | trajectoire du ballon en mètres | ❌ À faire |
@@ -54,7 +54,8 @@ Mesurés sur les extraits de validation SoccerTrack v2 (voir [07-analyse-video-t
 
 ## Ordre de travail
 
-1. **Fiabiliser S3** sur les 5 extraits de validation (priorité : c'est la base de tout le reste).
+0. **Refonte du code** selon [10-plan-refonte.md](10-plan-refonte.md) : filet de non-régression, paquet propre, tests, remplacement d'Ultralytics (AGPL) par un détecteur Apache 2.0.
+1. **Fiabiliser S3** sur les 5 extraits de validation (phase 4 de la refonte : c'est la base de tout le reste).
 2. B1, B3 et B5, qui n'ont pas besoin du ballon.
 3. S5 puis S6 (ballon et possession).
 4. A1, A2 et A3 (clips).

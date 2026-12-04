@@ -1,0 +1,95 @@
+# Plan de refonte : code propre, testé et fiable
+
+Objectif : passer des scripts du prototype à l'architecture de [08-architecture-code.md](08-architecture-code.md), **sans perdre les résultats déjà obtenus**, puis remplacer les dépendances interdites en usage commercial ([09-licences.md](09-licences.md)).
+
+Règles pendant toute la refonte :
+- **Le filet de sécurité d'abord** : on fige les résultats actuels comme référence avant de déplacer la moindre ligne de code.
+- **Une phase = un ou plusieurs commits qui passent tous les tests.** On ne mélange jamais « déplacer du code » et « changer son comportement » dans le même commit.
+- Chaque phase a un **critère de fin mesurable**. Tant qu'il n'est pas atteint, on ne passe pas à la suivante.
+
+## Phase 0 : environnement et filet de sécurité
+
+| Étape | Détail | Critère de fin |
+|---|---|---|
+| 0.1 | Script `scripts/telecharger_donnees.py` : télécharge les 4 vidéos de référence, les annotations et les points clés, avec reprise en cas de coupure et vérification SHA-256 | Un clone neuf retrouve exactement les mêmes fichiers |
+| 0.2 | Figer les résultats actuels des 5 extraits dans `tests/regression/reference.json`, avec la version du code (commit) | Fichier versionné |
+| 0.3 | Mettre la détection en cache (`detections.parquet`) pour les 5 extraits | Les étapes suivantes se relancent en quelques secondes |
+
+**Fin de phase 0** : on peut répondre en quelques secondes à la question « est-ce que mon changement a dégradé quelque chose ? »
+
+## Phase 1 : restructuration sans changement de comportement
+
+| Étape | Détail | Critère de fin |
+|---|---|---|
+| 1.1 | Passer en **Python 3.12** (venv avec `uv`), `pyproject.toml` avec dépendances épinglées | Les résultats de référence sont identiques en 3.12 |
+| 1.2 | Créer `src/scorefoot/` et y déplacer le code par modules (`geometrie`, `suivi`, `equipes`, `evaluation`, `io`) | Résultats identiques à la référence, à la décimale près |
+| 1.3 | `configs/defaut.yaml` : sortir tous les seuils du code | Aucun nombre magique restant (vérifié par relecture) |
+| 1.4 | `schemas.py` et `io/tables.py` : vérification des contrats de données entre étapes | Un fichier mal formé fait échouer avec un message clair |
+| 1.5 | `manifest.json` à chaque exécution | Chaque dossier de sortie dit avec quel code et quels réglages il a été produit |
+| 1.6 | Interface en ligne de commande : `scorefoot run`, `scorefoot etape`, `scorefoot valider`, `scorefoot regression` | Les anciens scripts sont supprimés |
+| 1.7 | `ruff`, typage, `logging` | `ruff check` sans erreur |
+
+**Fin de phase 1** : même comportement, code rangé, `scorefoot regression` vert.
+
+## Phase 2 : tests
+
+| Étape | Détail | Critère de fin |
+|---|---|---|
+| 2.1 | Tests unitaires de chaque module de calcul (liste dans [08-architecture-code.md](08-architecture-code.md)) | Tous les modules de calcul couverts, tests en moins de 30 s |
+| 2.2 | Vidéo synthétique et faux détecteur : test d'intégration du pipeline complet | Le pipeline retrouve trajectoires et équipes sur la vidéo synthétique |
+| 2.3 | Test de non-régression automatique sur les 5 extraits | `pytest -m regression` compare à `reference.json` avec tolérances |
+
+**Fin de phase 2** : toute modification future est vérifiée par trois niveaux de tests.
+
+## Phase 3 : remplacer les dépendances non commerciales
+
+| Étape | Détail | Critère de fin |
+|---|---|---|
+| 3.1 | Interface `Detecteur` ; l'implémentation Ultralytics devient une option de recherche, non installée par défaut | Le pipeline tourne avec n'importe quel détecteur qui respecte l'interface |
+| 3.2 | Détecteur **RF-DETR** (taille Medium ou Large, Apache 2.0), poids COCO, classe « personne » | Sur les 5 extraits : rappel de détection au moins égal à YOLO11m − 1 point, temps par image mesuré |
+| 3.3 | Si RF-DETR est insuffisant : essayer D-FINE ou DEIM | Même critère |
+| 3.4 | Remplacer le ByteTrack de `supervision` (déprécié) par `trackers` (Apache 2.0) ; comparer ByteTrack, OC-SORT et BoT-SORT | IDF1 au moins égal à la référence sur chaque extrait |
+| 3.5 | Mettre à jour [09-licences.md](09-licences.md) | Plus aucune dépendance ❌ dans le produit |
+
+**Fin de phase 3** : le pipeline n'utilise plus que des licences permissives, et les mesures n'ont pas reculé.
+
+## Phase 4 : fiabiliser le suivi (fonctionnalités S3 et S4)
+
+| Étape | Détail | Critère de fin |
+|---|---|---|
+| 4.1 | Comprendre les échecs du classement par équipe sur 118575 et 128057 (planches, couleurs, positions) | Cause écrite dans [07-analyse-video-test.md](07-analyse-video-test.md) |
+| 4.2 | Lissage des positions en mètres et contrôle de vitesse (coupe sur saut impossible) | Tests unitaires + aucune régression |
+| 4.3 | Corriger le classement (méthode générale, pas un réglage par extrait) | 10 + 1 par équipe et 1 arbitre sur **tous** les extraits |
+| 4.4 | Ajouter des extraits de validation **jamais utilisés pour régler** (par exemple 118576, 128058) | Les critères tiennent aussi sur ces extraits |
+
+**Fin de phase 4** : critères de la version 1 sur le suivi atteints (équipes correctes et IDF1 ≥ 0,90 partout).
+
+## Phase 5 : affinage du détecteur (optionnel, si la phase 4 le demande)
+
+Affiner RF-DETR sur SoccerTrack v2 (CC BY 4.0) avec **4 classes** : joueur, gardien, arbitre, ballon. Les annotations `gsr/` donnent les rôles. On sépare les matchs d'entraînement et les matchs de test, pour ne jamais évaluer sur des images vues à l'entraînement.
+
+## Ensuite
+
+Les fonctionnalités de [00-version-1.md](00-version-1.md), dans l'ordre prévu (mini-carte, bloc, physique, ballon, possession, clips...). Chaque nouvelle fonctionnalité arrive avec ses tests unitaires et ses mesures dans `reference.json`.
+
+## Risques et parades
+
+| Risque | Parade |
+|---|---|
+| RF-DETR moins bon que YOLO11 sur les petits joueurs du fond | Tuiles (`sahi`, MIT) ; affinage (phase 5) ; D-FINE ou DEIM |
+| Sur-réglage des seuils sur les extraits de référence | Extraits de validation séparés, jamais utilisés pour régler (étape 4.4) |
+| Résultats différents entre Python 3.9 et 3.12, ou entre versions de bibliothèques | Phase 1.1 vérifie l'égalité avant tout autre changement ; versions épinglées |
+| Mac lent pour la détection | Cache des détections ; GPU cloud plus tard |
+| Dataset de test trop homogène (un seul stade, caméra panoramique assemblée) | Ajouter une vidéo filmée au téléphone dès que possible |
+
+## Avis sur les conseils reçus d'un autre agent (4 décembre 2026)
+
+| Conseil | Avis |
+|---|---|
+| Ne pas réduire l'image à 640 px ; tuiles avec SAHI | ✅ Juste. Déjà fait : détection en pleine résolution (4096 px). Les tuiles n'apportaient rien pour les joueurs (testé), mais SAHI (MIT) est à essayer pour le **ballon** |
+| Affiner YOLO11 avec 4 classes (joueur, gardien, arbitre, ballon) | ✅ Bonne idée sur les 4 classes, ❌ **mais pas avec YOLO11 : AGPL-3.0**, incompatible avec un produit commercial fermé. Même idée avec RF-DETR (phase 5) |
+| Tracker avec Re-ID : BoxMOT, StrongSORT, OSNet | ⚠️ **BoxMOT est en AGPL-3.0** : à éviter. Utiliser `trackers` (Apache 2.0) et une Re-ID à nous ou `torchreid` (MIT, poids à vérifier) |
+| K-means sur la couleur des maillots pour interdire les échanges entre équipes | ✅ Déjà fait (`equipes.py`, `correction_suivi.py`), à fiabiliser (phase 4) |
+| Masque du terrain avant le suivi | ✅ Déjà fait (filtre à 6 m des lignes, puis filtre des trajectoires) |
+| Kalman réglé sur la vitesse humaine | ✅ Utile. ByteTrack contient déjà un Kalman en pixels ; on ajoute un contrôle de vitesse en mètres (étape 4.2) |
+| Une seule homographie pour tout le match | ⚠️ Vrai pour une caméra simple. **Faux pour SoccerTrack**, dont le panorama est assemblé à partir de plusieurs caméras : une seule homographie ne colle pas, d'où la spline « thin plate » actuelle |

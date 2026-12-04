@@ -26,6 +26,9 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [docs/plus-tard/juridique.md](docs/plus-tard/juridique.md) | Version SaaS (hors version 1) : droits sur les vidéos, RGPD, CNDP, CGU |
 | [docs/05-ressources-donnees.md](docs/05-ressources-donnees.md) | Jeux de données vidéo de test, liens, procédure d'accès |
 | [docs/06-etat-et-prochaines-etapes.md](docs/06-etat-et-prochaines-etapes.md) | **Ce qui est fait, ce qui attend l'utilisateur, la suite** |
+| [docs/08-architecture-code.md](docs/08-architecture-code.md) | **Architecture cible du code** : paquet, contrats de données, suivi fiable, stratégie de tests |
+| [docs/09-licences.md](docs/09-licences.md) | **Registre des licences** : ce qui est autorisé dans un produit commercial |
+| [docs/10-plan-refonte.md](docs/10-plan-refonte.md) | **Plan de refonte par phases**, avec critères de fin |
 | [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) | Analyse de la vidéo SoccerTrack v2, premier test YOLO, plan d'analyse |
 | [scripts/test_detection.py](scripts/test_detection.py) | Compare plusieurs réglages de YOLO sur une image, par rapport aux annotations |
 | [scripts/prototype_suivi.py](scripts/prototype_suivi.py) | Prototype : calibration, détection, filtre du terrain, suivi ByteTrack, vidéo annotée, évaluation |
@@ -70,6 +73,11 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 - Serveur MCP Hugging Face : déclaré dans [.mcp.json](.mcp.json). À la première ouverture, Claude Code demande de l'approuver, puis il faut s'authentifier avec `/mcp`. Il sert à **chercher** des datasets ; le **téléchargement** se fait avec `.venv/bin/hf download`.
 
 ## Règles de travail
+
+- **Licences** : aucune dépendance AGPL, GPL liée au code, « non commercial » ou « recherche uniquement » dans le produit. **Ultralytics YOLO est AGPL-3.0** : recherche locale seulement, à remplacer (RF-DETR, Apache 2.0). Toute nouvelle bibliothèque, modèle ou dataset est d'abord ajouté à [docs/09-licences.md](docs/09-licences.md).
+- **Tests** : toute modification du pipeline passe les tests unitaires et le test de non-régression vidéo (`tests/regression/reference.json`). Une mesure qui se dégrade sur un seul extrait bloque le commit. Une mesure qui s'améliore met à jour `reference.json` dans le même commit.
+- **Refonte** : suivre [docs/10-plan-refonte.md](docs/10-plan-refonte.md) phase par phase. Ne jamais mélanger « déplacer du code » et « changer son comportement » dans le même commit.
+- **Pas de sur-réglage** : un seuil se règle sur les extraits de référence et se valide sur des extraits jamais utilisés pour le régler.
 
 - Les vidéos vont dans `data/` (`data/raw/` pour les sources, `data/output/` pour les clips). Ne jamais les versionner : elles sont lourdes et soumises à licence.
 - **Ne jamais demander ni afficher de token** (Hugging Face, Kaggle, Anthropic). L'utilisateur se connecte lui-même avec `hf auth login` ou un fichier de token Kaggle.
