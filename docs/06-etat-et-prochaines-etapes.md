@@ -1,0 +1,50 @@
+# État du projet et prochaines étapes
+
+Dernière mise à jour : 4 décembre 2026.
+
+## Fait
+
+- [x] Étude de faisabilité : idée, architecture, coûts, concurrence, juridique (voir les autres fichiers de `docs/`).
+- [x] Environnement Python `.venv/` (Python 3.9.6) avec `huggingface_hub` 1.8.0 et `SoccerNet`.
+- [x] Compte Hugging Face créé par l'utilisateur.
+- [x] **Première vidéo de test téléchargée** : clip `117093` de SoccerTrack v2, dans `data/raw/soccertrack_v2/` (voir [05-ressources-donnees.md](05-ressources-donnees.md)).
+  - `videos/117093.mp4` : 291 Mo, 4 minutes (5 976 images à 25 fps), 4096×1080, caméra panoramique fixe sur tout le terrain, split « validation ».
+  - `annotations/boxes.parquet` : boîtes de référence (22 joueurs sur chaque image, identifiants de suivi) pour les 10 clips. Utile pour l'étape 7 (mesure de la précision).
+  - `sequences.parquet` : fps, nombre d'images et résolution de chaque clip.
+- [x] **Fichiers du dépôt officiel** `atomscott/soccertrack-v2` pour le match 117093, dans `data/raw/soccertrack_v2_officiel/` : actions avec le ballon (`bas/`), trajectoire du ballon (`ball/`), calibration du terrain (`raw/117093/` : points clés, homographie, décalage des mi-temps).
+- [x] Dépendances de vision installées ([requirements.txt](../requirements.txt)), ffmpeg via `imageio-ffmpeg`.
+- [x] Analyse de la vidéo, test YOLO et prototype de suivi sur 30 s : voir [07-analyse-video-test.md](07-analyse-video-test.md).
+- [x] Code et documentation versionnés avec git et poussés sur GitHub : `https://github.com/oumastmd/score-foot` (branche `main`). Les vidéos, les poids des modèles et le `.venv` ne sont pas versionnés.
+
+## En attente de l'utilisateur
+
+Claude ne peut pas faire ces étapes à sa place :
+
+- [ ] **Accepter le NDA SoccerNet** sur la page du dataset Hugging Face (lien depuis [soccer-net.org/data](https://www.soccer-net.org/data)).
+- [x] Connexion à Hugging Face en ligne de commande (`hf auth login`) faite par l'utilisateur.
+- [ ] *(Facultatif)* **Compte Kaggle et token API**, seulement pour DFL. Ce n'est plus nécessaire pour SoccerTrack, qui est sur Hugging Face.
+- [x] Accès au dépôt officiel `atomscott/soccertrack-v2` accepté par l'utilisateur.
+
+## Prochaines étapes techniques
+
+1. [x] Installer ffmpeg et les dépendances de vision : `imageio-ffmpeg` (ffmpeg 7.1), `ultralytics`, `supervision`, `torch` avec MPS, `opencv-python`, `pandas` et `pyarrow`. Versions dans [requirements.txt](../requirements.txt).
+2. [x] Télécharger une première vidéo dans `data/raw/` : fait, clip SoccerTrack v2 `117093`.
+3. [x] Prototype de détection et de suivi sur 30 s ([scripts/prototype_suivi.py](../scripts/prototype_suivi.py)) : 98,3 % des joueurs détectés, 2,2 personnes en trop par image, 89,7 % de rappel d'identité, 20 changements d'identifiant (marge de 6 m). Détails dans [07-analyse-video-test.md](07-analyse-video-test.md). Vidéo : `data/output/prototype_117093/suivi.mp4`.
+4. [ ] **Séparation des équipes par la couleur des maillots (K-means)**, puis utilisation de la couleur pour corriger le suivi : écarter l'arbitre, interdire les échanges entre équipes, recoller les morceaux de trajectoire.
+5. [ ] Détection de la possession et découpe des actions, puis montage ffmpeg d'une vidéo par identifiant de suivi.
+6. [ ] OCR des numéros et Re-ID pour passer de « identifiant de suivi » à « joueur réel ».
+7. [ ] Mesure de la précision avec les annotations de SoccerTrack.
+8. [ ] Cascade de vérification avec Claude Haiku 5.5 puis Claude Opus 5.5, en JSON structuré et via l'API Batch.
+9. [ ] Plus tard : version SaaS (upload, file de tâches, suppression automatique, CGU, CNDP).
+
+## Journal
+
+| Date | Étape |
+|---|---|
+| 2026-12-03 | Étude de faisabilité, création du dossier, de l'environnement Python et de la documentation |
+| 2026-12-03 | MCP Hugging Face connecté. Téléchargement du clip SoccerTrack v2 `117093` et des annotations de suivi |
+| 2026-12-03 | Installation des dépendances de vision et de ffmpeg (`imageio-ffmpeg`). GPU MPS et lecture de la vidéo vérifiés |
+| 2026-12-03 | Analyse de la vidéo de test et premier test YOLO : voir [07-analyse-video-test.md](07-analyse-video-test.md) |
+| 2026-12-03 | `hf auth login` fait. Petits fichiers du dépôt officiel dans `data/raw/soccertrack_v2_officiel/` (actions, ballon, calibration). Prototype de suivi sur 30 s |
+| 2026-12-03 | Correction : marge du filtre grossier portée de 2 à 6 m (un joueur parti chercher le ballon pour une touche changeait d'identifiant). Vidéo de 30 s refaite |
+| 2026-12-04 | Mise à jour de la documentation, ajout d'un README, premier commit git et push sur GitHub |

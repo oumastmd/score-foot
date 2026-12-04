@@ -1,0 +1,23 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Vidéos et données (lourdes et soumises à licence)
+data/
+*.mp4
+*.mkv
+*.avi
+*.mov
+
+# Poids des modèles
+models/
+*.pt
+
+# Secrets et réglages locaux
+.env
+.claude/settings.local.json
+
+# Système
+.DS_Store
+*.log
