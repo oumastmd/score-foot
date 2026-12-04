@@ -12,7 +12,7 @@ La documentation détaillée est dans [docs/](docs/), et l'état d'avancement da
 |---|---|---|
 | 1 | Calibration du terrain (pixels → mètres) | ⚠️ Partiel : utilise les points clés **fournis par le dataset**. La calibration automatique n'existe pas encore |
 | 2 | Détection des joueurs (YOLO) et suivi (ByteTrack) | ✅ Prototype sur 30 s |
-| 3 | Équipes par la couleur des maillots, numéros par OCR, ré-identification | ⚠️ Partiel : équipes, gardiens et arbitres classés. Correction du suivi par la couleur, OCR et Re-ID à faire |
+| 3 | Équipes par la couleur des maillots, numéros par OCR, ré-identification | ⚠️ Partiel : équipes, gardiens et arbitres classés, suivi corrigé par la couleur. OCR et Re-ID à faire |
 | 4 | Détection du ballon et de la possession, découpe des actions | ❌ À faire |
 | 5 | Vérification des clips douteux par règles, puis par un LLM vision | ❌ À faire |
 | 6 | Montage d'une vidéo par joueur (ffmpeg) | ❌ À faire |
@@ -34,6 +34,17 @@ Clip `117093` de SoccerTrack v2, 30 s (750 images), comparé aux annotations de 
 Le point faible est **l'identité** : des échanges quand les joueurs se croisent, surtout au fond du terrain.
 
 **Équipes** : sur les mêmes 30 s, les 33 trajectoires sont bien classées (vérification visuelle) : équipe A (bleu), équipe B (blanc), les deux gardiens, l'arbitre et les arbitres assistants. On compte 10 joueurs de champ et 1 gardien par équipe sur une image type.
+
+**Suivi corrigé par la couleur** : on coupe les trajectoires aux échanges entre adversaires, on recolle les morceaux et on retire les arbitres.
+
+| Mesure | Suivi brut | Après correction |
+|---|---|---|
+| Rappel d'identité | 90,1 % | **98,6 %** |
+| IDF1 | 0,86 | **0,99** |
+| Personnes en trop par image | 2,2 | **0,03** |
+| Trajectoires (22 joueurs) | 33 | **22** |
+
+Les seuils sont réglés sur ce seul extrait de 30 s : ils restent à valider sur d'autres clips.
 
 Analyse complète : [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
 
@@ -111,6 +122,24 @@ Sorties dans le même dossier :
 - `resume_equipes.json` : couleurs des équipes, comptes par classe.
 
 `--sans-video` évite le rendu vidéo : il faut alors environ 7 s pour 30 s de match. Le seuil du premier tri (`--seuil-autre`, 23 par défaut) est sensible : voir l'analyse dans [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md).
+
+### `scripts/correction_suivi.py` : correction du suivi par la couleur
+
+À lancer après `equipes.py`, depuis la racine du dépôt.
+
+```bash
+.venv/bin/python -I scripts/correction_suivi.py \
+    --video data/raw/soccertrack_v2/videos/117093.mp4 \
+    --dossier data/output/prototype_117093 \
+    --gt data/raw/soccertrack_v2/annotations/boxes.parquet --sequence 117093
+```
+
+Sorties dans le même dossier :
+- `trajectoires_corrigees.parquet` : une trajectoire par joueur, numérotée de 1 à 22, avec son équipe et son rôle, sans les arbitres ;
+- `suivi_corrige.mp4` et `suivi_corrige_apercu.jpg` : vidéo annotée ;
+- `resume_correction.json` : coupes, recollages et, avec `--gt`, l'évaluation à chaque étape.
+
+Le seuil principal est `--marge-min` (3,5 par défaut) : la force minimale d'une bascule de couleur pour couper une trajectoire. `--sans-video` évite le rendu vidéo.
 
 ### `scripts/test_detection.py` : comparaison des réglages YOLO
 

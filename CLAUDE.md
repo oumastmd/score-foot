@@ -25,6 +25,7 @@ Un SaaS où l'utilisateur uploade une vidéo de match de football (caméra tacti
 | [scripts/test_detection.py](scripts/test_detection.py) | Compare plusieurs réglages de YOLO sur une image, par rapport aux annotations |
 | [scripts/prototype_suivi.py](scripts/prototype_suivi.py) | Prototype : calibration, détection, filtre du terrain, suivi ByteTrack, vidéo annotée, évaluation |
 | [scripts/equipes.py](scripts/equipes.py) | Équipes, gardiens et arbitres par la couleur des maillots, à partir des trajectoires du prototype |
+| [scripts/correction_suivi.py](scripts/correction_suivi.py) | Correction du suivi par la couleur : découpe aux échanges entre adversaires, recollage, retrait des arbitres, évaluation |
 | [README.md](README.md) | Présentation du dépôt GitHub, installation, lancement du prototype |
 
 ## Organisation des dossiers (non versionnés)

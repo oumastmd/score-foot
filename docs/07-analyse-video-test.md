@@ -129,7 +129,51 @@ Pour chaque joueur de champ, on regarde à chaque image si la couleur correspond
 
 La couleur est donc **fiable par trajectoire** et **utile pour repérer les échanges entre adversaires**, mais trop bruitée image par image pour couper une trajectoire sans précaution. Accord image par image selon la taille du joueur : 77 % sous 45 px de haut, 89 % entre 60 et 80 px.
 
-Prochaine étape : couper une trajectoire quand sa couleur bascule durablement, avec lissage et marge de confiance, puis recoller les morceaux (même équipe, même endroit, juste après), et mesurer le gain avec `evaluer()` du prototype.
+## Correction du suivi par la couleur ([scripts/correction_suivi.py](../scripts/correction_suivi.py))
+
+### Vraies bascules et fausses alertes
+
+Score de couleur sur chaque image : différence des distances (en écarts typiques) aux deux équipes, positive quand la couleur ressemble à l'équipe de la trajectoire. Lissage par médiane glissante sur 1 s, puis recherche des blocs où le score lissé reste négatif. Comparaison avec la vraie identité des annotations :
+
+| Blocs | Marge moyenne | Vraie identité |
+|---|---|---|
+| Trajectoires 13, 18, 45 | **4,4 à 4,8** | changement de joueur (vrais échanges) |
+| Toutes les autres (2, 3, 4, 10, 12, 15, 19, 30...) | **2,8 au plus** | même joueur (blanc à l'ombre, chevauchements) |
+
+La durée ne sépare pas les deux cas : certaines fausses alertes durent plus de 5 s. **La marge les sépare nettement.** Le seuil retenu est 3,5. La proximité d'un adversaire au moment de la bascule ne sépare pas non plus : la position en profondeur est trop imprécise au fond du terrain.
+
+### Méthode
+
+1. **Découpe** : on coupe une trajectoire de joueur quand le score lissé reste négatif au moins 1 s avec une marge moyenne d'au moins 3,5. Le point de coupe exact est l'image où la somme cumulée du score brut change le mieux de sens, dans une fenêtre de 1 s autour de la bordure du bloc.
+2. **Équipe de chaque morceau** : signe du score médian du morceau.
+3. **Recollage** : la fin d'un morceau est reliée au début d'un morceau de la même équipe qui commence au plus 3 s après (ou jusqu'à 15 images avant : aux points de bascule, les deux morceaux d'un échange se recouvrent légèrement), à une distance atteignable (3 m + 8 m/s × écart). Affectation optimale par l'algorithme hongrois, avec pour coût la distance plus 0,5 par seconde d'écart. Les images en double sont retirées du morceau précédent.
+4. **Arbitres et arbitres assistants retirés**, gardiens gardés tels quels. Identifiants renumérotés de 1 à 22, par équipe puis par ordre d'apparition.
+
+### Résultats sur 30 s (747 images avec des détections)
+
+| Mesure (IoU ≥ 0,5) | Suivi brut | Sans arbitres | Découpe seule | Découpe + recollage |
+|---|---|---|---|---|
+| Joueurs détectés (rappel) | 98,7 % | 98,7 % | 98,7 % | 98,7 % |
+| Personnes en trop par image | 2,20 | 0,03 | 0,03 | **0,03** |
+| Rappel d'identité (IDR) | 90,1 % | 90,1 % | 90,2 % | **98,6 %** |
+| IDF1 | 0,86 | 0,91 | 0,91 | **0,99** |
+| Changements d'identifiant | 20 | 18 | 19 | **12** |
+| Identifiants par joueur (moyenne / max) | 1,64 / 5 | 1,59 / 5 | 1,64 / 6 | **1,18 / 2** |
+| Trajectoires | 33 | 28 | 31 | **22** |
+
+Les chiffres du suivi brut diffèrent légèrement de ceux du prototype (89,7 %) parce que l'évaluation commence ici à l'image 3, la première avec des détections.
+
+- **Le recollage fait l'essentiel du gain.** La découpe seule ne change presque rien aux mesures, mais elle est indispensable : sans elle, les morceaux d'un même joueur appartiennent à des trajectoires de couleurs différentes et ne peuvent pas être recollés.
+- Recollages faits : 9. Ils corrigent les 3 échanges entre adversaires (avant correction, le joueur 14 des annotations était réparti sur 3 morceaux de trajectoire, et le joueur 4 sur 4) et 6 pertes de suivi (un joueur perdu puis repris plus loin avec un nouvel identifiant).
+- **Les 12 changements restants sont tous des accrocs de 1 à 3 images** : quand deux joueurs se chevauchent, la boîte est brièvement attribuée à l'autre, puis l'identifiant revient aussitôt. Sur la durée, chaque joueur garde le même identifiant.
+- 22 trajectoires finales pour 22 joueurs : 10 joueurs de champ et 1 gardien par équipe, chacune présente sur 705 à 747 images.
+- Temps : environ 9 s pour 30 s de vidéo, sans la vidéo annotée.
+
+### Limites
+
+- **Seuils réglés sur un seul clip de 30 s** : marge de découpe (3,5), seuil du premier tri des équipes (23). À valider sur d'autres clips et sur des mi-temps complètes.
+- **Les échanges entre coéquipiers** ne sont pas corrigés par la couleur. Sur cet extrait, ils sont rares et brefs. Il faudra l'OCR des numéros ou la Re-ID.
+- Sur un match complet, un joueur peut sortir du champ ou être remplacé : le recollage limité à 3 s ne relie pas ces cas.
 
 ## Données du dépôt officiel (accès accepté)
 
