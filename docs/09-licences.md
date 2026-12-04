@@ -64,6 +64,14 @@ Ce journal liste **tout ce que le projet a téléchargé ou utilisé**, avec la 
 
 Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.json](../tests/regression/donnees.json).
 
+### Données envoyées vers des services externes
+
+| Date | Quoi | Où | Visibilité | Licence et obligations |
+|---|---|---|---|---|
+| 4 déc. 2026 | Banc d'essai des détecteurs : 50 images JPEG extraites de 5 extraits SoccerTrack v2, leurs boîtes annotées, la calibration de 4 matchs, et notre code de détection (`src/scorefoot`, `configs`) | Kaggle, dataset `score-foot-banc-detecteurs` | **Privé** (compte du projet) | SoccerTrack v2 : CC BY 4.0, redistribution autorisée ; citation et mention des modifications dans la description du dataset. Notre code : privé |
+
+Jamais de vidéos de clients sur Kaggle ni sur aucun service tiers non européen.
+
 ### Modèles pré-entraînés
 
 | Date | Modèle | Source | Licence | Usage | Statut |
@@ -86,7 +94,7 @@ Depuis le 4 décembre 2026 : Python 3.12, dépendances épinglées dans [pyproje
 | `supervision` | 0.29.1 | MIT | ✅ |
 | `opencv-python` | 4.11.0.86 | Apache 2.0 | ✅ |
 | `imageio-ffmpeg` (binaire ffmpeg inclus) | 0.6.0 | BSD-2-Clause (binaire ffmpeg : GPL probable) | ✅ Sur nos serveurs |
-| `numpy`, `pandas`, `scipy` | 1.26.4, 2.3.3, 1.13.1 | BSD-3-Clause | ✅ |
+| `numpy`, `pandas`, `scipy` | 2.3.5, 2.3.3, 1.16.3 (numpy 1.26.4 et scipy 1.13.1 jusqu'au 4 décembre 2026) | BSD-3-Clause | ✅ |
 | `pyarrow` | 21.0.0 | Apache 2.0 | ✅ |
 | `huggingface_hub` | 1.8.0 | Apache 2.0 | ✅ Outil de téléchargement |
 | `kaggle` (+ `six`, dépendance oubliée) | 2.2.5 (+ 1.17.0) | Apache 2.0 (+ MIT) | ✅ Outil de développement : notebooks et GPU Kaggle (ajouté le 4 décembre 2026) |

@@ -80,7 +80,9 @@ Avancement au 4 décembre 2026 :
 - 3.1 ✅ Choix du détecteur dans la configuration (`moteur`), un cache par détecteur (`detections_<modèle>.parquet`).
 - 3.2 ⚠️ RF-DETR Medium intégré (tuiles de 1088 px, float16, boîtes tronquées aux bords intérieurs retirées) : meilleur en détection seule (98,8 % contre 97,6 %), IDF1 corrigé équivalent en moyenne (0,867 contre 0,870), mais **critère non atteint sur 118575** (rappel après suivi −2,2 points). YOLO reste le détecteur par défaut. Détails dans [07-analyse-video-test.md](07-analyse-video-test.md).
 - 3.3 Non lancé (D-FINE, DEIM) : à décider selon 3.4.
-- 3.4 À faire : `trackers` demande numpy 2 (nous sommes en 1.26). D'abord passer à numpy 2 seul, vérifié par la non-régression, puis comparer les trackers avec les deux détecteurs. Seule la version 2.6.0 de `trackers` est compatible avec `rfdetr` (dépendance `pyDeprecate`).
+- 3.4 En cours : `trackers` demande numpy 2.
+  - ✅ Passage à numpy 2, en deux changements séparés : `ultralytics` refuse numpy 2.0 à 2.3.4 sur Mac et `scipy` 1.13.1 refuse numpy 2.3 et plus. D'abord **scipy 1.13.1 → 1.16.3** (numpy inchangé), puis **numpy 1.26.4 → 2.3.5**. Après chacun : 50 tests verts et mesures de non-régression identiques. Non-régression complète avec numpy 2 : détections YOLO **identiques à l'octet près** sur les 5 extraits.
+  - À faire : comparer les trackers de `trackers` avec les deux détecteurs. Seule la version 2.6.0 de `trackers` est compatible avec `rfdetr` (dépendance `pyDeprecate`).
 - Outil ajouté : [scripts/video_validation.py](../scripts/video_validation.py), vidéo de contrôle qui signale chaque changement d'identifiant (14 sur 117093 : 11 accrochages de moins de 0,25 s et 3 changements durables d'un même joueur).
 
 ## Phase 4 : fiabiliser le suivi (fonctionnalités S3 et S4)
