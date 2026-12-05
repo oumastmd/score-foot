@@ -34,7 +34,10 @@ jeton = jeton_github()
 url = DEPOT.replace("https://", "https://x-access-token:%s@" % jeton) if jeton else DEPOT
 r = subprocess.run(["git", "clone", "--quiet", url, RACINE], capture_output=True, text=True)
 if r.returncode != 0:
-    raise SystemExit("Clonage impossible : ajouter le secret GITHUB_TOKEN à ce notebook (docs/13-kaggle.md).")
+    if not jeton:
+        raise SystemExit("Clonage impossible : secret GITHUB_TOKEN absent de ce notebook (docs/13-kaggle.md).")
+    raise SystemExit("Clonage refusé par GitHub avec le jeton (%s) : vérifier sa portée et ses droits (Contents : "
+                     "Read-only sur le dépôt)." % r.stderr.replace(jeton, "***").strip()[-300:])  # fmt: skip
 subprocess.run(["git", "-C", RACINE, "remote", "set-url", "origin", DEPOT], check=True)
 subprocess.run(["git", "-C", RACINE, "checkout", "--quiet", REFERENCE], check=True)
 

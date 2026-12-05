@@ -47,6 +47,8 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 
 | Date | Étape |
 |---|---|
+| 2026-12-05 | Comparaison complète sur Kaggle (7,9 h de GPU) : RF-DETR Medium reste le meilleur détecteur Apache 2.0 (rappel 0,991, 0,26 s/image) ; D-FINE et RT-DETRv2 écartés ; tracker à choisir en phase 4 (OC-SORT, ByteTrack et C-BIoU proches). Détail dans `docs/07` |
+| 2026-12-05 | Kaggle : un notebook lancé par `kaggle kernels push` ne lit pas les secrets ; le lanceur passe désormais par le MCP Kaggle (`save_notebook`), secret `GITHUB_TOKEN` vérifié. Jeton GitHub corrigé (accès à `score-foot`). MCP GitHub en lecture seule installé et vérifié. Notebook `score-foot-donnees` réussi (exécution 13) : dépôt privé cloné, 4 vidéos et annotations téléchargées et vérifiées, 0 erreur. **À reprendre** : commiter le lanceur MCP, lancer `scorefoot campagne --ou kaggle --rapide`, attacher le secret au notebook `score-foot-campagne`, récupérer la campagne v1 (`score-foot-campagne-gpu`) et analyser la comparaison D-FINE / RF-DETR / RT-DETRv2 |
 | 2026-12-05 | Campagnes unifiées (`scorefoot campagne`, module `scorefoot.campagne`) : mêmes étapes et même exécuteur en local et sur Kaggle. Intégration GitHub ↔ Kaggle : modèles de notebook dans `kaggle/`, clone du dépôt privé au commit exact via le secret `GITHUB_TOKEN`, données publiques téléchargées une fois par le notebook `score-foot-donnees`. Anciens scripts `scripts/kaggle/` retirés. Procédure : `docs/13-kaggle.md` |
 | 2026-12-03 | Étude de faisabilité, création du dossier, de l'environnement Python et de la documentation |
 | 2026-12-03 | MCP Hugging Face connecté. Téléchargement du clip SoccerTrack v2 `117093` et des annotations de suivi |

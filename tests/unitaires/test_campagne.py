@@ -79,3 +79,23 @@ def test_dataset_de_code_contient_le_necessaire(tmp_path, monkeypatch):
                 "pyproject.toml", "configs/defaut.toml"]:  # fmt: skip
         assert (dossier / "code" / nom).exists(), nom
     assert not list(dossier.rglob("__pycache__"))
+
+
+def test_reponse_mcp_en_flux_sse():
+    texte = 'event: message\ndata: {"result":{"content":[{"type":"text","text":"{\\"version_number\\": 6}"}]},"id":1}\n'
+    assert kaggle.lire_reponse_mcp(texte, "save_notebook") == {"version_number": 6}
+    erreur = 'data: {"result":{"isError":true,"content":[{"type":"text","text":"refusé"}]},"id":1}\n'
+    with pytest.raises(RuntimeError, match="refusé"):
+        kaggle.lire_reponse_mcp(erreur, "save_notebook")
+    with pytest.raises(RuntimeError, match="inconnu"):
+        kaggle.lire_reponse_mcp('{"error":{"message":"outil inconnu"},"id":1}', "x")
+
+
+def test_requete_notebook_privee_et_lancee():
+    """Save & Run All, privé, sources complètes : sans ce type d'exécution, pas de secrets."""
+    r = kaggle.requete_notebook("u/score-foot-campagne", "print(1)", True, ["u/score-foot-points-cles"],
+                                ["u/score-foot-donnees"])  # fmt: skip
+    assert r["kernelExecutionType"] == "SaveAndRunAll" and r["isPrivate"] and r["enableGpu"]
+    assert r["datasetDataSources"] == ["u/score-foot-points-cles"]
+    assert r["kernelDataSources"] == ["u/score-foot-donnees"]
+    assert r["newTitle"] == "score-foot-campagne"

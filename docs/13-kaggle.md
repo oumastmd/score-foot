@@ -25,7 +25,7 @@ Trois éléments privés, à créer une fois :
 | Dataset `score-foot-points-cles` | (envoyé par `scorefoot campagne preparer`) | Les 4 fichiers de calibration à accès restreint, envoyés depuis le Mac (Kaggle n'a pas de compte Hugging Face). |
 | Notebook `score-foot-campagne` (GPU T4) | [kaggle/campagne.py](../kaggle/campagne.py) | Clone le dépôt **au commit exact** du Mac, installe [kaggle/requirements-kaggle.txt](../kaggle/requirements-kaggle.txt) (mêmes versions que [pyproject.toml](../pyproject.toml), vérifié par un test) et le paquet, branche les données, lance l'exécuteur, écrit les résultats dans `/kaggle/working/resultats/`. |
 
-`scorefoot campagne --ou kaggle` remplit le bloc `PARAMÈTRES` du modèle (dépôt, commit, étapes, mode rapide, source du code) et pousse le notebook avec l'outil `kaggle`. Les modèles peuvent aussi être collés tels quels dans un notebook créé à la main dans l'interface Kaggle.
+`scorefoot campagne --ou kaggle` remplit le bloc `PARAMÈTRES` du modèle (dépôt, commit, étapes, mode rapide, source du code), puis enregistre et lance le notebook par le **serveur MCP de Kaggle** (outil `save_notebook`, même jeton que l'outil `kaggle`). Constaté le 5 décembre 2026 : un notebook lancé par `kaggle kernels push` ne peut pas lire les secrets (`ConnectionError` vers le service des secrets), un notebook lancé par le MCP ou par l'interface le peut. L'outil `kaggle` sert au reste : datasets, état, sorties. Les modèles peuvent aussi être collés tels quels dans un notebook créé à la main dans l'interface Kaggle.
 
 **Source du code.** Par défaut (`--source github`), le lanceur refuse de partir si des fichiers sont modifiés ou si le commit n'est pas poussé : le notebook exécuterait sinon un autre code que celui du Mac. `--source dataset` envoie à la place le code local tel quel dans le dataset privé `score-foot-code` (utile pour tester avant de commiter).
 
@@ -33,17 +33,32 @@ Trois éléments privés, à créer une fois :
 
 Ni Claude ni le dépôt ne voient jamais ces jetons.
 
-1. **Jeton GitHub en lecture seule.** Sur GitHub : *Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token*. Accès : *Only select repositories* > `oumastmd/score-foot`. Permissions : *Contents : Read-only* (rien d'autre). Durée : 90 jours par exemple.
-2. **Secret Kaggle.** Sur Kaggle, ouvrir un notebook (n'importe lequel), *Add-ons > Secrets > Add a new secret* : nom `GITHUB_TOKEN`, valeur le jeton de l'étape 1.
-3. **Préparer Kaggle** (après avoir commité et poussé) :
-   ```bash
-   .venv/bin/scorefoot campagne preparer --ou kaggle
-   ```
-   Cela envoie le dataset des points clés et lance le notebook `score-foot-donnees`.
-4. **Attacher le secret aux deux notebooks.** L'API Kaggle ne sait pas attacher un secret : ouvrir `score-foot-donnees` puis `score-foot-campagne` dans l'interface Kaggle (*Edit*), *Add-ons > Secrets*, cocher `GITHUB_TOKEN`, puis *Save Version*. Le notebook de campagne n'existe qu'après son premier lancement : s'il échoue avec « Clonage impossible », attacher le secret puis relancer la commande. L'attachement est conservé pour les versions suivantes.
-5. Après un redémarrage du Mac : `launchctl setenv KAGGLE_API_TOKEN "$(cat ~/.kaggle/access_token)"` puis rouvrir Claude (voir [CLAUDE.md](../CLAUDE.md)).
+1. **Jeton GitHub pour Kaggle, en lecture seule.** Page : https://github.com/settings/personal-access-tokens/new
+   - *Resource owner* : ton compte (`oumastmd`).
+   - *Repository access* : **Only select repositories**, puis `oumastmd/score-foot`.
+   - *Permissions > Repository permissions* : **Contents : Read-only** (*Metadata : Read-only* s'ajoute seul). Rien d'autre.
+   - Si le clonage échoue avec `403` (« Write access to repository not granted »), le jeton n'a pas accès au dépôt : ouvrir le jeton sur https://github.com/settings/personal-access-tokens, *Edit*, corriger *Repository access* et *Contents*. La valeur du jeton ne change pas : le secret Kaggle reste bon.
+2. **Secret Kaggle.** Dans l'éditeur d'un notebook Kaggle : *Add-ons > Secrets > Add Secret*, label `GITHUB_TOKEN`, valeur le jeton de l'étape 1. Le secret appartient au compte.
+3. **Attacher le secret** à chaque notebook (une fois par notebook, conservé ensuite) : dans l'éditeur du notebook, *Add-ons > Secrets*, cocher `GITHUB_TOKEN`, puis *Save Version*. Notebooks : `score-foot-donnees` et `score-foot-campagne` (ce dernier existe après le premier `scorefoot campagne --ou kaggle`).
+4. **Préparer Kaggle** (après commit et push) : `.venv/bin/scorefoot campagne preparer --ou kaggle`.
+5. Après un redémarrage du Mac : `launchctl setenv KAGGLE_API_TOKEN "$(cat ~/.kaggle/access_token)"` (et `GITHUB_MCP_TOKEN` ci-dessous), puis rouvrir Claude.
 
-À refaire seulement quand le jeton GitHub expire (étapes 1 et 2) ou quand les données de test changent (étape 3).
+À refaire seulement quand le jeton GitHub expire (étapes 1 et 2) ou quand les données de test changent (étape 4).
+
+## Serveur MCP GitHub (pour Claude)
+
+Il permet à Claude de lire le dépôt privé, les commits et les Actions depuis la conversation, par exemple pour vérifier que le commit lancé sur Kaggle est bien sur GitHub. Il est déclaré dans [.mcp.json](../.mcp.json) en **lecture seule** (`X-MCP-Readonly: true`, outils `context`, `repos`, `actions`). Les commits et les push continuent à passer par `git`, seulement à la demande de l'utilisateur.
+
+1. Créer un **second** jeton fine-grained (https://github.com/settings/personal-access-tokens/new), limité à `oumastmd/score-foot`, en lecture seule : *Contents*, *Metadata*, *Actions*, *Pull requests*, *Issues*.
+2. Le ranger hors du dépôt, sans qu'il apparaisse dans l'historique du terminal :
+   ```bash
+   mkdir -p ~/.github && read -s "?Jeton GitHub MCP : " T && printf '%s' "$T" > ~/.github/mcp_token && chmod 600 ~/.github/mcp_token && unset T
+   ```
+3. Le transmettre à l'application Claude (à refaire après chaque redémarrage du Mac), puis quitter et rouvrir Claude :
+   ```bash
+   launchctl setenv GITHUB_MCP_TOKEN "$(cat ~/.github/mcp_token)"
+   ```
+4. Dans Claude, approuver le serveur `github` à l'ouverture du projet.
 
 ## Règles
 

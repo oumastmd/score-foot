@@ -101,6 +101,7 @@ Depuis le 4 décembre 2026 : Python 3.12, dépendances épinglées dans [pyproje
 | `pyarrow` | 21.0.0 | Apache 2.0 | ✅ |
 | `huggingface_hub` | 1.8.0 | Apache 2.0 | ✅ Outil de téléchargement |
 | `kaggle` (+ `six`, dépendance oubliée) | 2.2.5 (+ 1.17.0) | Apache 2.0 (+ MIT) | ✅ Outil de développement : notebooks et GPU Kaggle (ajouté le 4 décembre 2026) |
+| Serveur MCP GitHub (`api.githubcopilot.com/mcp`, github/github-mcp-server) | service distant | MIT (code du serveur) | ✅ Outil de développement : lecture seule du dépôt et des Actions, jeton personnel hors du dépôt (ajouté le 5 décembre 2026) |
 | `SoccerNet` | 0.2.0 | MIT (le code ; les données sont sous NDA) | Retiré le 4 décembre 2026 (inutilisé), aucune donnée téléchargée |
 | `pytest`, `ruff` | 9.2.0, 0.17.6 | MIT | ✅ Outils de développement (ajoutés le 4 décembre 2026) |
 

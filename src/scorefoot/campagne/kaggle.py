@@ -12,17 +12,25 @@ Deux sources pour le code de la campagne :
   GITHUB_TOKEN. Il faut que le commit soit poussé et l'arbre de travail propre ;
 - « dataset » : le code local (même non commité) est envoyé dans le dataset privé « score-foot-code ».
 
-Le jeton Kaggle reste dans ~/.kaggle/access_token (outil `kaggle`) et le jeton GitHub dans les secrets
-Kaggle : aucun des deux n'apparaît dans les fichiers envoyés.
+Les notebooks sont enregistrés et lancés par le serveur MCP de Kaggle (outil save_notebook) : un
+notebook lancé par `kaggle kernels push` ne peut pas lire les secrets Kaggle (ConnectionError vers le
+service des secrets, constaté le 5 décembre 2026), un notebook lancé par le MCP le peut. L'outil `kaggle`
+sert au reste (datasets, état, sorties).
+
+Le jeton Kaggle reste dans ~/.kaggle/access_token et le jeton GitHub dans les secrets Kaggle : aucun
+des deux n'apparaît dans les fichiers envoyés ni dans les messages.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from scorefoot.campagne.local import DOSSIER, identifiant
@@ -30,6 +38,7 @@ from scorefoot.config import RACINE
 from scorefoot.regression import EXTRAITS_REFERENCE, Extrait
 
 KAGGLE = str(RACINE / ".venv/bin/kaggle")
+MCP = "https://www.kaggle.com/mcp"
 MODELES = RACINE / "kaggle"
 PREPARATION = RACINE / "data/kaggle"
 DEPOT = "https://github.com/oumastmd/score-foot.git"
@@ -149,18 +158,65 @@ def envoyer_dataset(dossier: Path, slug: str, user: str) -> None:
         time.sleep(5)
 
 
+def jeton_kaggle() -> str:
+    chemin = Path.home() / ".kaggle/access_token"
+    jeton = os.environ.get("KAGGLE_API_TOKEN") or (chemin.read_text().strip() if chemin.exists() else "")
+    if not jeton:
+        raise RuntimeError("Jeton Kaggle introuvable (~/.kaggle/access_token) : voir CLAUDE.md, section Kaggle.")
+    return jeton
+
+
+def outil_mcp(nom: str, arguments: dict) -> dict:
+    """Appelle un outil du serveur MCP de Kaggle (JSON-RPC sur HTTP, réponse en flux SSE)."""
+    corps = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": nom, "arguments": arguments}}
+    entetes = {"Authorization": "Bearer " + jeton_kaggle(), "Content-Type": "application/json",
+               "Accept": "application/json, text/event-stream"}  # fmt: skip
+    requete = urllib.request.Request(MCP, json.dumps(corps).encode(), entetes)
+    try:
+        with urllib.request.urlopen(requete, timeout=120) as r:
+            texte = r.read().decode()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("MCP Kaggle : erreur HTTP %d sur %s" % (e.code, nom)) from None
+    return lire_reponse_mcp(texte, nom)
+
+
+def lire_reponse_mcp(texte: str, nom: str) -> dict:
+    lignes = [ligne[5:].strip() for ligne in texte.splitlines() if ligne.startswith("data:")] or [texte]
+    reponse = json.loads(lignes[-1])
+    if "error" in reponse:
+        raise RuntimeError("MCP Kaggle, %s : %s" % (nom, reponse["error"].get("message", reponse["error"])))
+    resultat = reponse["result"]
+    contenu = "".join(c.get("text", "") for c in resultat.get("content", []))
+    if resultat.get("isError"):
+        raise RuntimeError("MCP Kaggle, %s : %s" % (nom, contenu[:500]))
+    try:
+        return json.loads(contenu)
+    except json.JSONDecodeError:
+        return {"texte": contenu}
+
+
+def requete_notebook(ident: str, code: str, gpu: bool, datasets: list[str], noyaux: list[str]) -> dict:
+    """Requête save_notebook : enregistre le script et le lance (Save & Run All), notebook privé."""
+    return {"slug": ident, "hasSlug": True, "newTitle": ident.split("/")[1], "hasNewTitle": True,
+            "text": code, "hasText": True, "language": "python", "hasLanguage": True,
+            "kernelType": "script", "hasKernelType": True, "isPrivate": True, "hasIsPrivate": True,
+            "enableGpu": gpu, "hasEnableGpu": True, "enableInternet": True, "hasEnableInternet": True,
+            "datasetDataSources": datasets, "kernelDataSources": noyaux,
+            "kernelExecutionType": "SaveAndRunAll", "hasKernelExecutionType": True}  # fmt: skip
+
+
 def pousser_noyau(user: str, slug: str, code: str, gpu: bool, datasets: list[str], noyaux: list[str]) -> str:
+    ident = "%s/%s" % (user, slug)
     dossier = PREPARATION / slug
     shutil.rmtree(dossier, ignore_errors=True)
     dossier.mkdir(parents=True)
-    (dossier / "lancer.py").write_text(code)
-    meta = {"id": "%s/%s" % (user, slug), "title": slug, "code_file": "lancer.py", "language": "python",
-            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_internet": True,
-            "dataset_sources": ["%s/%s" % (user, d) for d in datasets], "competition_sources": [],
-            "kernel_sources": ["%s/%s" % (user, k) for k in noyaux]}  # fmt: skip
-    json.dump(meta, open(dossier / "kernel-metadata.json", "w"), indent=2)
-    kaggle("kernels", "push", "-p", str(dossier))
-    return meta["id"]
+    (dossier / "lancer.py").write_text(code)  # copie locale de ce qui est envoyé
+    requete = requete_notebook(ident, code, gpu, ["%s/%s" % (user, d) for d in datasets],
+                               ["%s/%s" % (user, k) for k in noyaux])  # fmt: skip
+    reponse = outil_mcp("save_notebook", {"request": requete})
+    if reponse.get("error"):
+        raise RuntimeError("Kaggle refuse le notebook %s : %s" % (ident, reponse["error"]))
+    return ident
 
 
 # --- Actions ---

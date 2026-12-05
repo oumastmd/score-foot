@@ -249,6 +249,43 @@ Moyennes sur les 5 extraits :
 
 Aucune combinaison ne domine sur tous les extraits. Conclusion : la paire RF-DETR + C-BIoU est prête à devenir le pipeline de travail, mais elle n'atteint pas encore la référence sur l'identité dans les groupes serrés de 117093 (phase 4 : lissage, contrôle de vitesse, Re-ID).
 
+## Comparaison complète sur Kaggle : RF-DETR, D-FINE, RT-DETRv2 (5 décembre 2026)
+
+Campagne `data/campagnes/20261205-0137-kaggle-v1/` sur GPU Tesla T4 (7,9 h de GPU). Banc : 50 images (10 par extrait de référence). Pipeline complet : 5 extraits × 6 détecteurs × 3 trackers.
+
+**Banc des détecteurs** (rappel à IoU 0,5 ; « en plus » = détections hors annotations, surtout spectateurs et remplaçants, retirées ensuite par le filtre terrain) :
+
+| Détecteur (tuiles 1088) | Licence | Rappel | En plus / image | s / image (T4) |
+|---|---|---|---|---|
+| **RF-DETR Medium, float16** | Apache 2.0 | **0,991** | 47 | **0,26** |
+| RF-DETR Large, float16 | Apache 2.0 | 0,989 | 47 | 0,25 |
+| D-FINE X (COCO) | Apache 2.0 | 0,984 | 65 | 1,76 |
+| D-FINE X (COCO), tuiles 640 | Apache 2.0 | 0,989 | 102 | 1,49 |
+| D-FINE X (COCO), entrée 640 | Apache 2.0 | 0,983 | 63 | 0,69 |
+| D-FINE L (COCO) | Apache 2.0 | 0,981 | 63 | 1,02 |
+| D-FINE X (Objects365 → COCO) | à vérifier | 0,980 | 58 | 1,76 |
+| RT-DETRv2 R50 | Apache 2.0 | 0,953 | 69 | 1,26 |
+| YOLO11m 4096 (référence) | AGPL | 0,976 | 19 | 0,37 |
+
+**Pipeline complet** (moyenne des 5 extraits, IDF1 après correction par la couleur) :
+
+| Détecteur | Meilleur tracker | IDF1 corrigé | Changements d'identifiant | Écart d'effectifs |
+|---|---|---|---|---|
+| YOLO11m (référence) | OC-SORT | 0,887 | 18,0 | 3,6 |
+| **RF-DETR Medium** | OC-SORT | **0,881** | 30,0 | 3,0 |
+| RF-DETR Medium | ByteTrack (supervision) | 0,881 | 32,8 | 2,4 |
+| RF-DETR Medium | C-BIoU | 0,865 | 28,0 | 4,8 |
+| D-FINE X (COCO) | ByteTrack | 0,848 | 34,2 | 4,0 |
+| D-FINE L (COCO) | ByteTrack | 0,843 | 33,8 | 3,6 |
+| RT-DETRv2 R50 | ByteTrack | 0,777 | 43,8 | 6,0 |
+
+Conclusions :
+- **RF-DETR Medium reste le meilleur détecteur sous Apache 2.0** : meilleur rappel, 3 à 7 fois plus rapide que D-FINE, moins de fausses détections, et le meilleur suivi. D-FINE (toutes variantes) et RT-DETRv2 sont écartés. RF-DETR Large n'apporte rien de plus que Medium.
+- **Tracker : pas de gagnant net** entre OC-SORT, ByteTrack et C-BIoU avec RF-DETR (0,865 à 0,881) ; l'ordre change selon l'extrait. Le choix se fera en phase 4 sur des extraits jamais utilisés pour régler (pas de sur-réglage).
+- **Écart restant avec YOLO** : surtout le nombre de changements d'identifiant (30 contre 18). C'est l'objet de la phase 4 (équipes robustes, Re-ID).
+- **Reproductibilité Mac / Kaggle** : la non-régression YOLO sur Kaggle diffère légèrement de la référence mesurée sur le Mac (6 mesures hors tolérance, dont 118575 et 128057), alors que le code est le même : calcul GPU différent (CUDA contre MPS). `tests/regression/reference.json` ne vaut que pour le Mac ; sur Kaggle, il faut comparer des campagnes Kaggle entre elles.
+- **Contrôle qualité YOLO11x** (150 images, 3 300 joueurs annotés) : 23 angles morts de RF-DETR (A, 0,15 par image, surtout des joueurs serrés sur 118575), 47 joueurs manqués par les deux (B), 1 654 personnes vues par les deux mais absentes des annotations (C, surtout hors terrain), 627 détections isolées de RF-DETR (D). Planches dans `qualite/2026-12-05/` de la campagne, à revoir à la main.
+
 ## Données du dépôt officiel (accès accepté)
 
 Ces annotations ne servent pas au produit, qui ne reçoit que la vidéo du client. Elles servent de **corrigé** : on fait tourner notre pipeline sur la vidéo, puis on compare automatiquement avec ces données pour mesurer la précision de chaque étape. Cela remplace l'annotation manuelle de matchs de référence prévue dans [02-architecture-technique.md](02-architecture-technique.md).
