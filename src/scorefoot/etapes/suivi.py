@@ -35,6 +35,10 @@ def creer_detecteur(cfg: Config) -> Detecteur:
         from scorefoot.detection.rfdetr import DetecteurRFDETR
 
         return DetecteurRFDETR(cfg.detection)
+    if cfg.detection.moteur == "transformers":
+        from scorefoot.detection.hf_detr import DetecteurTransformers
+
+        return DetecteurTransformers(cfg.detection)
     if cfg.detection.moteur == "ultralytics":
         from scorefoot.detection.yolo_ultralytics import DetecteurUltralytics
 
@@ -45,7 +49,11 @@ def creer_detecteur(cfg: Config) -> Detecteur:
 def nom_modele(cfg: Config) -> str:
     """Nom court du détecteur : yolo11m, rfdetr-medium..."""
     d = cfg.detection
-    return Path(d.modele).stem if d.moteur == "ultralytics" else "rfdetr-" + d.rfdetr_taille
+    if d.moteur == "ultralytics":
+        return Path(d.modele).stem
+    if d.moteur == "transformers":
+        return d.hf_modele.split("/")[-1]
+    return "rfdetr-" + d.rfdetr_taille
 
 
 def fichier_cache(cfg: Config, dossier) -> Path:
@@ -59,6 +67,15 @@ def reglages_du_cache(cfg: Config, video, frames) -> dict:
     reglages = {"video": Path(video).name, "conf": d.confiance_min, "debut_image": frames[0], "nb_images": len(frames)}
     if d.moteur == "ultralytics":  # mêmes clés qu'avant l'ajout de RF-DETR : les caches existants restent valides
         return {**reglages, "modele": Path(d.modele).name, "imgsz": d.taille_image}
+    if d.moteur == "transformers":
+        return {
+            **reglages,
+            "modele": d.hf_modele,
+            "tuile": [d.hf_tuile_px, d.hf_tuile_chevauchement_px],
+            "taille_entree": d.hf_taille_entree,
+            "demi_precision": d.hf_demi_precision,
+            "fusion_tuiles": 2,
+        }
     return {
         **reglages,
         "modele": "rfdetr-" + d.rfdetr_taille,

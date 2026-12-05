@@ -34,6 +34,22 @@ CONFIGURATIONS = {
     "rfdetr-medium-tuiles-1088-float16": {"moteur": "rfdetr", "rfdetr_tuile_px": 1088, "rfdetr_demi_precision": True},
     "rfdetr-medium-tuiles-640": {"moteur": "rfdetr", "rfdetr_tuile_px": 640, "rfdetr_tuile_chevauchement_px": 96},
     "rfdetr-large-tuiles-1088": {"moteur": "rfdetr", "rfdetr_taille": "large", "rfdetr_tuile_px": 1088},
+    "dfine-x-coco-tuiles-1088": {"moteur": "transformers", "hf_modele": "ustc-community/dfine-xlarge-coco"},
+    "dfine-x-coco-tuiles-1088-entree-640": {
+        "moteur": "transformers",
+        "hf_modele": "ustc-community/dfine-xlarge-coco",
+        "hf_taille_entree": 640,
+    },
+    "dfine-x-coco-tuiles-640": {
+        "moteur": "transformers",
+        "hf_modele": "ustc-community/dfine-xlarge-coco",
+        "hf_tuile_px": 640,
+        "hf_tuile_chevauchement_px": 96,
+        "hf_taille_entree": 640,
+    },
+    "dfine-l-coco-tuiles-1088": {"moteur": "transformers", "hf_modele": "ustc-community/dfine-large-coco"},
+    "dfine-x-obj2coco-tuiles-1088": {"moteur": "transformers", "hf_modele": "ustc-community/dfine-xlarge-obj2coco"},
+    "rtdetrv2-r50-tuiles-1088": {"moteur": "transformers", "hf_modele": "PekingU/rtdetr_v2_r50vd"},
     "rfdetr-large-tuiles-1088-float16": {
         "moteur": "rfdetr",
         "rfdetr_taille": "large",

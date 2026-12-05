@@ -6,6 +6,7 @@ fait échouer le chargement : une faute de frappe ne doit jamais passer inaperç
 
 from __future__ import annotations
 
+import os
 import tomllib
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -33,10 +34,17 @@ class Detection:
     rfdetr_tuile_px: int
     rfdetr_tuile_chevauchement_px: int
     rfdetr_demi_precision: bool
+    hf_modele: str
+    hf_tuile_px: int
+    hf_tuile_chevauchement_px: int
+    hf_taille_entree: int
+    hf_demi_precision: bool
 
 
 @dataclass(frozen=True)
 class Suivi:
+    tracker: str
+    seuil_confiance_haute: float
     marge_terrain_m: float
     bytetrack_seuil_activation: float
     bytetrack_memoire_images: int
@@ -121,6 +129,9 @@ def charger_config(chemin: str | Path | None = None, modifications: dict | None 
         brut = tomllib.load(f)
     for section, valeurs in (modifications or {}).items():
         brut.setdefault(section, {}).update(valeurs)
+    # SCOREFOOT_PERIPHERIQUE (cuda, mps, cpu) impose le périphérique de calcul, par exemple sur Kaggle.
+    if os.environ.get("SCOREFOOT_PERIPHERIQUE"):
+        brut.setdefault("detection", {})["peripherique"] = os.environ["SCOREFOOT_PERIPHERIQUE"]
     sections = {f.name: f.type for f in fields(Config)}
     inconnues = set(brut) - set(sections)
     if inconnues:

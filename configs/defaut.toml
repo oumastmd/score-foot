@@ -7,7 +7,7 @@ longueur_m = 105.0
 largeur_m = 68.0
 
 [detection]
-moteur = "ultralytics"           # "ultralytics" (⚠️ AGPL-3.0, recherche uniquement) ou "rfdetr" (Apache 2.0)
+moteur = "ultralytics"           # "ultralytics" (⚠️ AGPL-3.0, recherche uniquement), "rfdetr" ou "transformers" (D-FINE, RT-DETRv2 : Apache 2.0)
 confiance_min = 0.1              # détections gardées et mises en cache
 peripherique = "mps"             # GPU du Mac
 # Ultralytics YOLO
@@ -21,9 +21,18 @@ rfdetr_tuile_px = 0              # > 0 : tuiles carrées à leur taille réelle,
 rfdetr_tuile_chevauchement_px = 128
 rfdetr_demi_precision = false   # float16 : environ 2,3 fois plus rapide sur le Mac, scores légèrement différents
 
+# D-FINE, RT-DETRv2 (bibliothèque transformers, poids Apache 2.0 sur Hugging Face)
+hf_modele = "ustc-community/dfine-xlarge-coco"
+hf_tuile_px = 1088               # > 0 : tuiles carrées ; 0 = image entière
+hf_tuile_chevauchement_px = 128
+hf_taille_entree = 1088          # taille (px) à laquelle chaque tuile est présentée au modèle (640 = taille d'entraînement)
+hf_demi_precision = false
+
 [suivi]
+tracker = "supervision_bytetrack"  # ou "bytetrack", "ocsort", "botsort", "cbiou", "sort" (bibliothèque trackers, Apache 2.0)
+seuil_confiance_haute = 0.25     # trackers : détections « sûres » au-dessus (0,6 par défaut dans la bibliothèque, trop haut pour RF-DETR)
 marge_terrain_m = 6.0            # filtre grossier : un joueur va jusqu'à 5,4 m dehors pour une touche (117093, 3 déc. 2026)
-bytetrack_seuil_activation = 0.25
+bytetrack_seuil_activation = 0.25  # supervision_bytetrack ajoute 0,1 en interne : une trajectoire n'y naît qu'à partir de 0,35
 bytetrack_memoire_images = 60    # 2 s à 25 images/s
 bytetrack_seuil_appariement = 0.8
 bytetrack_images_consecutives = 3

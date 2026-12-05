@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import subprocess
 from dataclasses import dataclass
 from datetime import date
@@ -22,7 +23,9 @@ log = logging.getLogger(__name__)
 
 REFERENCE = RACINE / "tests/regression/reference.json"
 GT = RACINE / "data/raw/soccertrack_v2/annotations/boxes.parquet"
-EXTRAITS = ["117093:0", "117093:120", "118575:0", "128057:0", "132877:0"]
+EXTRAITS_REFERENCE = ["117093:0", "117093:120", "118575:0", "128057:0", "132877:0"]
+# SCOREFOOT_EXTRAITS (par exemple "117093:0") limite les extraits traités : mode rapide des campagnes.
+EXTRAITS = os.environ["SCOREFOOT_EXTRAITS"].split(",") if os.environ.get("SCOREFOOT_EXTRAITS") else EXTRAITS_REFERENCE
 DUREE_S = 30.0
 
 # Mesures contrôlées : sens (+1 : plus haut = mieux, -1 : plus bas = mieux) et tolérance.
@@ -86,9 +89,14 @@ def lancer_pipeline(x: Extrait, cfg: Config, complet: bool = False, sans_video: 
 
 def mesurer(x: Extrait) -> dict:
     """Mesures d'un extrait, lues dans les résumés des trois étapes."""
-    s = json.load(open(x.dossier / "resume.json"))
-    e = json.load(open(x.dossier / "resume_equipes.json"))
-    c = json.load(open(x.dossier / "resume_correction.json"))
+    return mesurer_dossier(x.dossier)
+
+
+def mesurer_dossier(dossier: Path) -> dict:
+    """Mesures lues dans les résumés des trois étapes d'un dossier de sortie."""
+    s = json.load(open(dossier / "resume.json"))
+    e = json.load(open(dossier / "resume_equipes.json"))
+    c = json.load(open(dossier / "resume_correction.json"))
     brut, fin = c["evaluation"]["1_suivi_brut"], c["evaluation"]["4_decoupe_et_recollage"]
     p = e["presents_par_image_mediane"]
     effectifs = {

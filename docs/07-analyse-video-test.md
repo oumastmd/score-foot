@@ -216,6 +216,39 @@ Première version : la non-régression refuse (27 mesures dégradées). Cause tr
 
 **Décision provisoire** : RF-DETR est disponible (`moteur = "rfdetr"`), mais YOLO reste le détecteur par défaut et la référence de non-régression tant que RF-DETR n'atteint pas le critère sur tous les extraits. Suite : comparer les trackers de `trackers` (ByteTrack, OC-SORT, BoT-SORT) avec **les deux** détecteurs, puis rendre le classement des équipes robuste (phase 4), au lieu de régler ses seuils pour un seul détecteur.
 
+## Comparaison des trackers (phase 3.4, 4 décembre 2026)
+
+Bibliothèque `trackers` 2.6.0 (Apache 2.0) intégrée (réglage `suivi.tracker`). Script : [scripts/comparer_trackers.py](../scripts/comparer_trackers.py). 6 trackers × 2 détecteurs × 5 extraits, à partir des détections en cache.
+
+Deux pièges évités avant la mesure :
+- `trackers` renvoie aussi les détections non suivies (identifiant `-1`) : elles sont retirées ;
+- son seuil de détection « sûre » vaut 0,6 par défaut : une personne détectée sous 0,6 n'y est jamais suivie. Il est aligné à 0,25 (`suivi.seuil_confiance_haute`).
+- Découverte sur le tracker actuel : le ByteTrack de `supervision` ajoute 0,1 en interne au seuil d'activation ; une trajectoire n'y naît qu'à partir d'un score de 0,35 (tests unitaires à l'appui).
+
+Moyennes sur les 5 extraits :
+
+| Détecteur / tracker | Rappel après suivi | IDF1 brut | IDF1 corrigé | Changements d'ID | Écart des effectifs |
+|---|---|---|---|---|---|
+| YOLO11m / ByteTrack `supervision` (référence) | 95,0 % | 0,813 | 0,870 | 26,0 | 4,6 |
+| YOLO11m / OC-SORT | 95,3 % | 0,819 | 0,873 | 22,2 | 4,0 |
+| YOLO11m / C-BIoU | 96,4 % | 0,820 | 0,873 | 21,4 | 4,0 |
+| YOLO11m / BoT-SORT (sans compensation de caméra) | 95,8 % | 0,811 | 0,866 | 23,8 | 3,8 |
+| YOLO11m / ByteTrack `trackers` | 96,3 % | 0,806 | 0,858 | 32,4 | 4,2 |
+| YOLO11m / SORT | 96,3 % | 0,755 | 0,830 | 32,4 | 5,8 |
+| RF-DETR / ByteTrack `supervision` | 94,5 % | 0,809 | 0,867 | 31,0 | 3,2 |
+| RF-DETR / OC-SORT | 96,2 % | 0,814 | 0,866 | 32,2 | 2,8 |
+| **RF-DETR / C-BIoU** | **95,9 %** | 0,796 | **0,871** | 26,0 | **2,8** |
+| RF-DETR / BoT-SORT | 95,5 % | 0,780 | 0,854 | 25,8 | 4,0 |
+| RF-DETR / ByteTrack `trackers` | 95,9 % | 0,794 | 0,808 | 44,2 | 3,8 |
+| RF-DETR / SORT | 95,6 % | 0,768 | 0,822 | 37,8 | 2,6 |
+
+**RF-DETR + C-BIoU** est la meilleure combinaison sans licence AGPL :
+- **critère de la phase 3 atteint sur le rappel** : au moins égal à la référence sur chacun des 5 extraits (118575 : 90,1 % contre 88,6 %) ;
+- IDF1 corrigé moyen équivalent (0,871 contre 0,870) ; effectifs par équipe nettement meilleurs (écart 2,8 contre 4,6) ;
+- **mais l'identité recule sur 117093** : IDF1 corrigé 0,868 contre 0,974 à 0:00, 0,843 contre 0,868 à 2:00 ; IDF1 brut plus bas sur 3 extraits. La vidéo de contrôle de 117093 à 0:00 compte 21 changements d'identifiant (10 accrochages brefs, **11 durables**) contre 14 (10 brefs, 4 durables) pour la référence.
+
+Aucune combinaison ne domine sur tous les extraits. Conclusion : la paire RF-DETR + C-BIoU est prête à devenir le pipeline de travail, mais elle n'atteint pas encore la référence sur l'identité dans les groupes serrés de 117093 (phase 4 : lissage, contrôle de vitesse, Re-ID).
+
 ## Données du dépôt officiel (accès accepté)
 
 Ces annotations ne servent pas au produit, qui ne reçoit que la vidéo du client. Elles servent de **corrigé** : on fait tourner notre pipeline sur la vidéo, puis on compare automatiquement avec ces données pour mesurer la précision de chaque étape. Cela remplace l'annotation manuelle de matchs de référence prévue dans [02-architecture-technique.md](02-architecture-technique.md).

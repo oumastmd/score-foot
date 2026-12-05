@@ -33,6 +33,6 @@ def test_aucune_regression_sur_les_extraits_de_reference(cfg, capsys):
 
 def test_reference_couvre_tous_les_extraits():
     reference = json.load(open(regression.REFERENCE))["extraits"]
-    assert sorted(reference) == sorted(regression.EXTRAITS)
+    assert sorted(reference) == sorted(regression.EXTRAITS_REFERENCE)
     for mesures in reference.values():
         assert set(regression.MESURES) <= set(mesures)

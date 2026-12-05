@@ -82,7 +82,9 @@ Avancement au 4 décembre 2026 :
 - 3.3 Non lancé (D-FINE, DEIM) : à décider selon 3.4.
 - 3.4 En cours : `trackers` demande numpy 2.
   - ✅ Passage à numpy 2, en deux changements séparés : `ultralytics` refuse numpy 2.0 à 2.3.4 sur Mac et `scipy` 1.13.1 refuse numpy 2.3 et plus. D'abord **scipy 1.13.1 → 1.16.3** (numpy inchangé), puis **numpy 1.26.4 → 2.3.5**. Après chacun : 50 tests verts et mesures de non-régression identiques. Non-régression complète avec numpy 2 : détections YOLO **identiques à l'octet près** sur les 5 extraits.
-  - À faire : comparer les trackers de `trackers` avec les deux détecteurs. Seule la version 2.6.0 de `trackers` est compatible avec `rfdetr` (dépendance `pyDeprecate`).
+  - ✅ `trackers` 2.6.0 intégré (`suivi.tracker`), 13 tests unitaires. Comparaison de 6 trackers × 2 détecteurs ([07-analyse-video-test.md](07-analyse-video-test.md)) : **RF-DETR + C-BIoU** atteint le critère de rappel sur les 5 extraits et égale la référence en IDF1 corrigé moyen (0,871 contre 0,870), avec de meilleurs effectifs, mais recule sur l'identité dans 117093 (11 changements durables contre 4).
+  - **Décision (5 décembre 2026)** : le produit sera **100 % RF-DETR + C-BIoU** (Apache 2.0). La bascule par défaut se fait **après la phase 4**, quand cette paire atteint la référence sur tous les extraits. D'ici là, YOLO reste la référence de mesure, et les améliorations de la phase 4 sont mesurées sur les deux pipelines.
+  - YOLO11x sert d'**outil interne de contrôle qualité** (deuxième avis qui signale les désaccords, jamais source d'étiquettes) : règles dans [12-controle-qualite-yolo.md](12-controle-qualite-yolo.md).
 - Outil ajouté : [scripts/video_validation.py](../scripts/video_validation.py), vidéo de contrôle qui signale chaque changement d'identifiant (14 sur 117093 : 11 accrochages de moins de 0,25 s et 3 changements durables d'un même joueur).
 
 ## Phase 4 : fiabiliser le suivi (fonctionnalités S3 et S4)

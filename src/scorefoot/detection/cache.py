@@ -18,6 +18,7 @@ class CacheIncompatible(Exception):
 
 def ecrire_cache(chemin, detections: pd.DataFrame, reglages: dict, derniere_image: int) -> None:
     """Enregistre les détections brutes (avant tout filtre) avec les réglages qui les ont produites."""
+    Path(chemin).parent.mkdir(parents=True, exist_ok=True)
     detections.to_parquet(chemin, index=False)
     json.dump(
         {**reglages, "derniere_image": int(derniere_image)},
