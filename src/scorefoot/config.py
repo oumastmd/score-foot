@@ -93,6 +93,8 @@ class Correction:
     tolerance_m: float
     cout_par_seconde: float
     bord_s: float
+    lissage_fenetre_images: int
+    vitesse_fenetre_s: float
 
 
 @dataclass(frozen=True)

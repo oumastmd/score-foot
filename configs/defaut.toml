@@ -75,6 +75,8 @@ vitesse_max_m_s = 8.0
 tolerance_m = 3.0
 cout_par_seconde = 0.5           # pénalité d'écart dans le coût de recollage
 bord_s = 0.2                     # durée prise en début et fin de morceau pour sa position
+lissage_fenetre_images = 5       # positions lissées (médiane puis moyenne) : distance parcourue 154 % → 101 % de celle des annotations, erreur de position inchangée (5 extraits, 5 déc. 2026)
+vitesse_fenetre_s = 0.5          # vitesse mesurée sur 0,5 s de positions lissées (p99 ≈ 9 m/s, plausible)
 
 [evaluation]
 seuil_iou = 0.5

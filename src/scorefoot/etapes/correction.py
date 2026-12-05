@@ -27,6 +27,7 @@ from scorefoot.suivi.correction import (
     resumer_morceaux,
     scores_couleur,
 )
+from scorefoot.suivi.lissage import ajouter_lissage
 from scorefoot.visu.annotations import video_equipes
 
 log = logging.getLogger(__name__)
@@ -48,6 +49,7 @@ def lancer(video, dossier, cfg: Config, gt=None, sequence: str | None = None, sa
     morceaux = resumer_morceaux(pred, pistes, n_bord=int(fps * r.bord_s))
     chaine_de, suivant = recoller(morceaux, fps, r)
     corrige, equipe_finale = renumeroter(appliquer(pred, morceaux, chaine_de, suivant), morceaux, chaine_de)
+    corrige = ajouter_lissage(corrige, fps, r.lissage_fenetre_images, r.vitesse_fenetre_s)
     ecrire_table(
         corrige.drop(columns=["morceau", "score"]), dossier / "trajectoires_corrigees.parquet", "trajectoires_corrigees"
     )
