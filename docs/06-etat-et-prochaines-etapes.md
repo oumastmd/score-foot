@@ -24,6 +24,7 @@ Claude ne peut pas faire ces étapes à sa place :
 - [x] Connexion à Hugging Face en ligne de commande (`hf auth login`) faite par l'utilisateur.
 - [ ] *(Facultatif)* **Compte Kaggle et token API**, seulement pour DFL. Ce n'est plus nécessaire pour SoccerTrack, qui est sur Hugging Face.
 - [x] Accès au dépôt officiel `atomscott/soccertrack-v2` accepté par l'utilisateur.
+- [ ] **Jeton GitHub en lecture seule et secret Kaggle `GITHUB_TOKEN`**, puis l'attacher aux notebooks `score-foot-donnees` et `score-foot-campagne` : procédure dans [13-kaggle.md](13-kaggle.md).
 
 ## Prochaines étapes techniques
 
@@ -46,6 +47,7 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 
 | Date | Étape |
 |---|---|
+| 2026-12-05 | Campagnes unifiées (`scorefoot campagne`, module `scorefoot.campagne`) : mêmes étapes et même exécuteur en local et sur Kaggle. Intégration GitHub ↔ Kaggle : modèles de notebook dans `kaggle/`, clone du dépôt privé au commit exact via le secret `GITHUB_TOKEN`, données publiques téléchargées une fois par le notebook `score-foot-donnees`. Anciens scripts `scripts/kaggle/` retirés. Procédure : `docs/13-kaggle.md` |
 | 2026-12-03 | Étude de faisabilité, création du dossier, de l'environnement Python et de la documentation |
 | 2026-12-03 | MCP Hugging Face connecté. Téléchargement du clip SoccerTrack v2 `117093` et des annotations de suivi |
 | 2026-12-03 | Installation des dépendances de vision et de ffmpeg (`imageio-ffmpeg`). GPU MPS et lecture de la vidéo vérifiés |
@@ -61,6 +63,7 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 | 2026-12-04 | Phase 1 de la refonte : paquet `scorefoot` en Python 3.12, configuration TOML, contrats de données, `manifest.json`, commande unique. Résultats identiques à l'octet près, détection comprise |
 | 2026-12-04 | Phase 2 de la refonte : 41 tests unitaires, 5 tests d'intégration sur vidéo synthétique, non-régression dans pytest, contrôle par sabotage. Une fragilité du classement trouvée et enregistrée (`xfail`, phase 4) |
 | 2026-12-04 | Phase 3 (en cours) : RF-DETR Medium (Apache 2.0) intégré en tuiles et float16. Équivalent à YOLO en moyenne sur le pipeline complet, mais critère non atteint sur 118575 : YOLO reste par défaut. Vidéo de contrôle des changements d'identifiant |
+| 2026-12-04 | Trackers : `trackers` 2.6.0 intégré, 12 combinaisons comparées. RF-DETR + C-BIoU : rappel au niveau partout, IDF1 corrigé moyen égal à la référence (0,871), effectifs meilleurs, mais identité en recul sur 117093 |
 | 2026-12-04 | Passage à numpy 2 (scipy 1.13.1 → 1.16.3, puis numpy 1.26.4 → 2.3.5), chacun vérifié par les tests et la non-régression : mesures identiques |
 | 2026-12-04 | Kaggle connecté (MCP et outil `kaggle`, 30 h de GPU par semaine). Premier notebook GPU (Tesla T4) : banc des détecteurs, résultats identiques au Mac, RF-DETR float16 27 % plus rapide qu'en local |
 | 2026-12-04 | Le projet couvre deux modules : clips par joueur et analyse tactique. Fonctionnalités de la version 1 dans `docs/00-version-1.md`. Coûts et juridique rangés dans `docs/plus-tard/` (version SaaS) |

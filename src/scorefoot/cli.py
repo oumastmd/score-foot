@@ -6,6 +6,7 @@ Commandes :
   correction   correction du suivi par la couleur
   pipeline     les trois étapes à la suite
   regression   test de non-régression sur les extraits de référence
+  campagne    traitements lourds, en local ou sur Kaggle (GPU) : lancer, etat, recuperer, preparer
   telecharger  télécharge et vérifie les données de test
 
 Toutes les commandes acceptent --config (par défaut configs/defaut.toml).
@@ -62,6 +63,17 @@ def construire_parseur() -> argparse.ArgumentParser:
     p.add_argument("--mettre-a-jour", action="store_true", help="enregistre les mesures comme nouvelle référence")
     p.add_argument("--config")
 
+    p = sous.add_parser("campagne", help="traitements lourds : en local ou sur Kaggle (GPU)")
+    p.add_argument("action", choices=["lancer", "etat", "recuperer", "preparer"], nargs="?", default="lancer",
+                   help="preparer : Kaggle, une fois (points clés, notebook de données)")  # fmt: skip
+    p.add_argument("--ou", choices=["local", "kaggle"], default="local", help="où exécuter (par défaut : local)")
+    p.add_argument("--etapes", nargs="*", help="tests, donnees, reference, banc, trackers, qualite (défaut : toutes)")
+    p.add_argument("--rapide", action="store_true", help="vérification courte : 1 extrait, peu d'images")
+    p.add_argument("--attendre", action="store_true", help="Kaggle : attendre la fin puis récupérer les résultats")
+    p.add_argument("--peripherique", default="mps", help="local : mps, cpu ou cuda")
+    p.add_argument("--source", choices=["github", "dataset"], default="github",
+                   help="Kaggle : code cloné de GitHub au commit poussé (défaut) ou code local envoyé")  # fmt: skip
+
     p = sous.add_parser("telecharger", help="télécharge et vérifie les données de test")
     p.add_argument("--verifier", action="store_true", help="vérifie sans télécharger")
     return a
@@ -72,6 +84,24 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=logging.INFO if args.verbeux else logging.WARNING, format="%(levelname)s %(name)s : %(message)s"
     )
+
+    if args.commande == "campagne":
+        from scorefoot.campagne import kaggle, local
+
+        if args.action == "etat":
+            print(kaggle.etat())
+        elif args.action == "recuperer":
+            kaggle.recuperer()
+        elif args.action == "preparer":
+            kaggle.preparer()
+        elif args.ou == "local":
+            local.lancer(args.etapes, args.rapide, args.peripherique)
+        else:
+            kaggle.lancer(args.etapes, args.rapide, args.source)
+            if args.attendre:
+                print(kaggle.attendre())
+                kaggle.recuperer()
+        return 0
 
     if args.commande == "telecharger":
         from scorefoot import donnees

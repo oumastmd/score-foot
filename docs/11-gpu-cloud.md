@@ -23,7 +23,7 @@ Affiner RF-DETR Medium sur des tuiles de SoccerTrack v2 (quelques milliers d'ima
 
 ## Mesure réelle : Kaggle face au Mac (4 décembre 2026)
 
-Même banc d'essai sur les deux machines : 50 images (10 par extrait de référence), même code ([scripts/kaggle/banc_detecteurs.py](../scripts/kaggle/banc_detecteurs.py), préparé par [scripts/kaggle/preparer_banc.py](../scripts/kaggle/preparer_banc.py)). Sur Kaggle : dataset privé `score-foot-banc-detecteurs`, notebook privé `score-foot-banc-detecteurs-gpu`, lancé par l'outil `kaggle` et suivi par le serveur MCP.
+Même banc d'essai sur les deux machines : 50 images (10 par extrait de référence), même code (scripts `scripts/kaggle/banc_detecteurs.py` et `preparer_banc.py` du commit 8285187, remplacés depuis par les campagnes, voir [13-kaggle.md](13-kaggle.md)). Sur Kaggle : dataset privé `score-foot-banc-detecteurs`, notebook privé `score-foot-banc-detecteurs-gpu`, lancé par l'outil `kaggle` et suivi par le serveur MCP.
 
 | Détecteur | Rappel Mac | Rappel Kaggle | Temps / image Mac (M5 Pro, MPS) | Temps / image Kaggle (Tesla T4, CUDA) |
 |---|---|---|---|---|

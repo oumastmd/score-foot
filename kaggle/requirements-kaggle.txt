@@ -1,0 +1,11 @@
+# Paquets installés dans les notebooks Kaggle (source unique, lue par les modèles de notebook).
+# torch, torchvision, numpy, pandas, scipy, opencv et pyarrow sont déjà fournis par Kaggle (CUDA).
+# Mêmes versions que pyproject.toml. Licences : docs/09-licences.md.
+rfdetr==1.13.0
+transformers==5.17.0
+huggingface_hub==1.8.0
+click==8.1.8
+trackers==2.6.0
+supervision==0.29.1
+ultralytics==8.4.226
+imageio-ffmpeg==0.6.0

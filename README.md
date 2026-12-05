@@ -119,6 +119,19 @@ Sorties dans le dossier :
 | `suivi_corrige.mp4`, `suivi_corrige_apercu.jpg` | correction | Vidéo du suivi corrigé |
 | `manifest.json` | toutes | Commit, réglages, versions, empreintes des entrées et durée de chaque étape |
 
+### Campagnes : en local ou sur Kaggle (GPU)
+
+Les traitements lourds (non-régression complète, banc des détecteurs, comparaison des trackers, contrôle qualité) sont regroupés en **campagnes**, exécutées par le même code sur le Mac et sur un GPU Kaggle :
+
+```bash
+.venv/bin/scorefoot campagne --ou local --rapide          # vérification en quelques minutes
+.venv/bin/scorefoot campagne --ou kaggle --etapes banc trackers
+.venv/bin/scorefoot campagne etat
+.venv/bin/scorefoot campagne recuperer                     # résultats dans data/campagnes/
+```
+
+Sur Kaggle, le notebook clone ce dépôt au commit exact (dépôt privé : secret Kaggle `GITHUB_TOKEN`), installe les mêmes versions et écrit les résultats légers dans `/kaggle/working/`. Mise en place, une fois : [docs/13-kaggle.md](docs/13-kaggle.md).
+
 ## Tests
 
 ```bash
@@ -171,6 +184,8 @@ Un paquet Python, `src/scorefoot/`, et une seule commande : `scorefoot`. Archite
 | [docs/09-licences.md](docs/09-licences.md) | Registre des licences et journal des ressources utilisées |
 | [docs/10-plan-refonte.md](docs/10-plan-refonte.md) | Plan de refonte par phases, avec critères de fin |
 | [docs/11-gpu-cloud.md](docs/11-gpu-cloud.md) | GPU dans le cloud pour l'entraînement : prix et offres comparés |
+| [docs/12-controle-qualite-yolo.md](docs/12-controle-qualite-yolo.md) | YOLO comme outil interne de contrôle qualité : règles et alertes |
+| [docs/13-kaggle.md](docs/13-kaggle.md) | Campagnes sur Kaggle ou en local : commandes, notebooks, mise en place |
 | [docs/plus-tard/](docs/plus-tard/) | Version SaaS (hors version 1) : coûts, juridique |
 
 ## Crédits

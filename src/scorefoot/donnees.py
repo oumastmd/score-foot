@@ -59,10 +59,16 @@ def telecharger_restreint(depot: str, fichier: str, chemin: Path) -> None:
         Path(source).replace(chemin)
 
 
-def executer(verifier_seulement: bool = False) -> int:
-    """Télécharge ce qui manque et vérifie tout. Renvoie le nombre d'erreurs."""
+def executer(verifier_seulement: bool = False, publics_seulement: bool = False) -> int:
+    """Télécharge ce qui manque et vérifie tout. Renvoie le nombre d'erreurs.
+
+    `publics_seulement` ignore les fichiers à accès restreint (notebook Kaggle de données, sans
+    compte Hugging Face) : ils sont fournis à part.
+    """
     erreurs = 0
     for d in json.load(open(LISTE))["fichiers"]:
+        if publics_seulement and d["acces"] != "public":
+            continue
         chemin = RACINE / d["chemin"]
         if chemin.exists() and empreinte(chemin) == d["sha256"]:
             print("ok        %s" % d["chemin"])

@@ -30,12 +30,15 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [docs/09-licences.md](docs/09-licences.md) | **Registre des licences** : ce qui est autorisé dans un produit commercial |
 | [docs/10-plan-refonte.md](docs/10-plan-refonte.md) | **Plan de refonte par phases**, avec critères de fin |
 | [docs/11-gpu-cloud.md](docs/11-gpu-cloud.md) | Comparaison des GPU dans le cloud (prix, offres) pour l'entraînement |
+| [docs/12-controle-qualite-yolo.md](docs/12-controle-qualite-yolo.md) | **Règles d'usage de YOLO** : outil interne de contrôle qualité, jamais dans le produit ni dans les données |
 | [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) | Analyse de la vidéo SoccerTrack v2, premier test YOLO, plan d'analyse |
 | [configs/defaut.toml](configs/defaut.toml) | **Tous les seuils** du pipeline, avec unité et justification. Aucun nombre magique dans le code |
 | [src/scorefoot/](src/scorefoot/) | Le paquet : `geometrie`, `detection`, `suivi`, `equipes`, `evaluation`, `etapes`, `visu`, `config`, `schemas`, `manifest`, `regression`, `donnees`, `cli` |
-| [src/scorefoot/cli.py](src/scorefoot/cli.py) | Commande unique `scorefoot` : `suivi`, `equipes`, `correction`, `pipeline`, `regression`, `telecharger` |
+| [src/scorefoot/cli.py](src/scorefoot/cli.py) | Commande unique `scorefoot` : `suivi`, `equipes`, `correction`, `pipeline`, `regression`, `campagne`, `telecharger` |
 | [tests/regression/](tests/regression/) | Données de test (`donnees.json`, empreintes) et **référence de non-régression** (`reference.json`) |
-| [scripts/kaggle/](scripts/kaggle/) | Banc d'essai des détecteurs, identique sur le Mac et sur Kaggle : `preparer_banc.py` (dataset privé et notebook dans `data/kaggle/`), `banc_detecteurs.py` |
+| [docs/13-kaggle.md](docs/13-kaggle.md) | **Campagnes sur Kaggle ou en local** : commandes, notebooks, étapes à faire une fois (jeton GitHub, secret Kaggle) |
+| [src/scorefoot/campagne/](src/scorefoot/campagne/) | Campagnes : étapes communes, exécuteur identique sur le Mac et sur Kaggle, lanceurs `local` et `kaggle` |
+| [kaggle/](kaggle/) | Modèles de notebook Kaggle (`donnees.py`, `campagne.py`, clone GitHub via le secret `GITHUB_TOKEN`) et `requirements-kaggle.txt` |
 | [scripts/test_detection.py](scripts/test_detection.py) | Recherche : compare plusieurs réglages de YOLO sur une image (hors du paquet) |
 | [README.md](README.md) | Présentation du dépôt GitHub, installation, lancement du prototype |
 
@@ -78,6 +81,7 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 ## Règles de travail
 
 - **Licences** : aucune dépendance AGPL, GPL liée au code, « non commercial » ou « recherche uniquement » dans le produit. **Ultralytics YOLO est AGPL-3.0** : recherche locale seulement, à remplacer (RF-DETR, Apache 2.0). Toute nouvelle bibliothèque, modèle ou dataset est d'abord ajouté à [docs/09-licences.md](docs/09-licences.md). **Toute ressource téléchargée ou utilisée est notée le jour même dans le « Journal des ressources réellement utilisées » de ce fichier**, et toute donnée sous CC BY est citée dans [CREDITS.md](CREDITS.md).
+- **YOLO = contrôle qualité seulement** : le produit est 100 % RF-DETR + C-BIoU (Apache 2.0). YOLO11x ne sert qu'à **signaler** des désaccords pour une revue humaine (`scripts/qualite/`) ; aucune sortie de YOLO n'est jamais copiée dans des annotations, des données d'entraînement ou des modèles. Règles complètes : [docs/12-controle-qualite-yolo.md](docs/12-controle-qualite-yolo.md).
 - **Tests** : toute modification du pipeline passe `.venv/bin/pytest` (unitaires + intégration, environ 2 s), `.venv/bin/pytest -m regression` (non-régression vidéo, environ 1 min, référence `tests/regression/reference.json`) et `.venv/bin/ruff check src tests`. Toute nouvelle fonction de calcul arrive avec ses tests unitaires. Une mesure qui se dégrade sur un seul extrait bloque le commit. Une mesure qui s'améliore met à jour `reference.json` dans le même commit.
 - **Refonte** : suivre [docs/10-plan-refonte.md](docs/10-plan-refonte.md) phase par phase. Ne jamais mélanger « déplacer du code » et « changer son comportement » dans le même commit.
 - **Pas de sur-réglage** : un seuil se règle sur les extraits de référence et se valide sur des extraits jamais utilisés pour le régler.

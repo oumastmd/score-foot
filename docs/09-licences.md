@@ -69,6 +69,7 @@ Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.
 | Date | Quoi | Où | Visibilité | Licence et obligations |
 |---|---|---|---|---|
 | 4 déc. 2026 | Banc d'essai des détecteurs : 50 images JPEG extraites de 5 extraits SoccerTrack v2, leurs boîtes annotées, la calibration de 4 matchs, et notre code de détection (`src/scorefoot`, `configs`) | Kaggle, dataset `score-foot-banc-detecteurs` | **Privé** (compte du projet) | SoccerTrack v2 : CC BY 4.0, redistribution autorisée ; citation et mention des modifications dans la description du dataset. Notre code : privé |
+| 5 déc. 2026 | Campagnes (voir `docs/13-kaggle.md`) : code du dépôt (cloné depuis GitHub par le notebook au commit exact, avec un jeton en lecture seule rangé dans les secrets Kaggle, ou dataset `score-foot-code`), calibration de 4 matchs (dataset `score-foot-points-cles`). Les vidéos et annotations publiques sont téléchargées par Kaggle lui-même depuis Hugging Face (notebook `score-foot-donnees`) | Kaggle | **Privé** | SoccerTrack v2 : CC BY 4.0, citation dans la description du dataset ; code : propriétaire, non publié |
 
 Jamais de vidéos de clients sur Kaggle ni sur aucun service tiers non européen.
 
@@ -78,6 +79,7 @@ Jamais de vidéos de clients sur Kaggle ni sur aucun service tiers non européen
 |---|---|---|---|---|---|
 | 3 déc. 2026 | `yolo11s.pt`, `yolo11m.pt` (pré-entraînés sur COCO) | Ultralytics (téléchargement automatique) | AGPL-3.0 | Prototype de recherche : détection des joueurs | ⚠️ À remplacer avant tout usage commercial |
 | 4 déc. 2026 | `rf-detr-medium.pth` (405 Mo, SHA-256 `749ff607…`), pré-entraîné sur COCO | Roboflow, téléchargement automatique par `rfdetr` dans `~/.cache/roboflow/models/` | Apache 2.0 (taille Medium) | Phase 3 : détecteur du produit (candidat retenu) | ✅ |
+| 5 déc. 2026 | `yolo11x.pt` (115 Mo, SHA-256 `7bc158aa…`), pré-entraîné sur COCO | Ultralytics (GitHub) | AGPL-3.0 | **Contrôle qualité interne uniquement** ([12-controle-qualite-yolo.md](12-controle-qualite-yolo.md)) : signale des désaccords, jamais source d'étiquettes | ⚠️ Hors produit |
 | 4 déc. 2026 | `rf-detr-large-2026.pth` (136 Mo, SHA-256 `0f4e20e1…`), pré-entraîné sur COCO | Roboflow, idem | Apache 2.0 (taille Large) | Phase 3 : comparaison | ✅ Non retenu (pas meilleur que Medium) |
 
 ### Bibliothèques installées
@@ -92,6 +94,7 @@ Depuis le 4 décembre 2026 : Python 3.12, dépendances épinglées dans [pyproje
 | `pydantic`, `pillow`, `requests`, `pyDeprecate` (dépendances de `rfdetr`) | 2.14.4, 13.0.0, 2.34.2, 0.9.0 | MIT, MIT-CMU, Apache 2.0, Apache 2.0 | ✅ |
 | `tqdm` (dépendance de `rfdetr` et d'`ultralytics`) | 4.70.1 | MPL-2.0 et MIT | ✅ Utilisé sans modification : pas d'obligation |
 | `supervision` | 0.29.1 | MIT | ✅ |
+| `trackers` | 2.6.0 | Apache 2.0 | ✅ Trackers ByteTrack, OC-SORT, BoT-SORT, C-BIoU, SORT (ajouté le 4 décembre 2026) |
 | `opencv-python` | 4.11.0.86 | Apache 2.0 | ✅ |
 | `imageio-ffmpeg` (binaire ffmpeg inclus) | 0.6.0 | BSD-2-Clause (binaire ffmpeg : GPL probable) | ✅ Sur nos serveurs |
 | `numpy`, `pandas`, `scipy` | 2.3.5, 2.3.3, 1.16.3 (numpy 1.26.4 et scipy 1.13.1 jusqu'au 4 décembre 2026) | BSD-3-Clause | ✅ |
