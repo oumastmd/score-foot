@@ -78,6 +78,9 @@ class Equipes:
     gardien_couloir_m: float
     gardien_meme_couleur: float
     assistant_couloir_m: float
+    arbitre_meme_couleur: float
+    arbitre_chevauchement_max_images: int
+    ecart_couleur: str
 
 
 @dataclass(frozen=True)

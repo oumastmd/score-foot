@@ -61,6 +61,8 @@ Ce journal liste **tout ce que le projet a téléchargé ou utilisé**, avec la 
 | 3 déc. 2026 | SoccerTrack v2 (dépôt officiel) | Match 117093 : actions (`bas/`), ballon (`ball/`), calibration (`raw/` : points clés, homographie, décalages, paramètres de caméra), `README.md` | [atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2), accès restreint à validation automatique, sans condition ajoutée | CC BY 4.0 | Calibration et mesure de précision | Citation |
 | 4 déc. 2026 | SoccerTrack v2 (miroir) | `videos/118575.mp4`, `videos/128057.mp4`, `videos/132877.mp4` | [trackbench/soccertrack_v2](https://huggingface.co/datasets/trackbench/soccertrack_v2), public | CC BY 4.0 | Tests de non-régression | Citation |
 | 4 déc. 2026 | SoccerTrack v2 (dépôt officiel) | Points clés des matchs 118575, 128057, 132877 | [atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2) | CC BY 4.0 | Calibration des tests de non-régression | Citation |
+| 5 déc. 2026 | SoccerTrack v2 (miroir) | `videos/118576.mp4`, `videos/128058.mp4` | [trackbench/soccertrack_v2](https://huggingface.co/datasets/trackbench/soccertrack_v2), public | CC BY 4.0 | Validation sur des extraits jamais utilisés pour régler (phase 4.4) | Citation (CREDITS.md) |
+| 5 déc. 2026 | SoccerTrack v2 (dépôt officiel) | Points clés des matchs 118576, 128058 | [atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2) | CC BY 4.0 | Calibration des extraits de validation | Citation (CREDITS.md) |
 
 Les empreintes SHA-256 des fichiers de test sont dans [tests/regression/donnees.json](../tests/regression/donnees.json).
 

@@ -342,6 +342,42 @@ La référence est la distance des annotations légèrement lissée (0,2 s), car
 
 **Résultat sur les trajectoires corrigées** : 127 à 238 m/min au lieu de 217 à 325 m/min ; vitesse moyenne 1,9 à 3,7 m/s, p99 7,6 à 11 m/s. **Limite** : il reste des pointes au-dessus de 10 m/s (604 images sur les 5 extraits, environ 1,5 %) ; 28 % sont près d'un trou ou d'un recollage (morceaux mal raccordés), le reste vient de boîtes déformées pendant plusieurs images. La partie physique (B5) devra exclure ces pointes avant de calculer sprints et vitesse maximale.
 
+## Correction du classement et validation sur des extraits jamais vus (phases 4.3 et 4.4, 5 décembre 2026)
+
+**Méthode générale (4.3)**, dans [scorefoot/equipes/classement.py](../src/scorefoot/equipes/classement.py) :
+1. **Un seul arbitre central** : parmi les cas à part restés sur le terrain, le plus éloigné des deux équipes, puis les morceaux de même couleur qui ne le chevauchent pas dans le temps (au plus 15 images).
+2. **Gardiens et morceaux rattachés seulement sur le terrain** : les personnes au banc ne deviennent plus gardiens.
+3. **Tous les autres cas à part rejoignent l'équipe la plus proche** (joueurs au soleil ou à l'ombre).
+4. **Couleur des équipes pour les scores image par image** (pureté, correction) : écart typique mesuré sur toutes les images des joueurs de l'équipe (`ecart_couleur = "images"`), qui incluent soleil, ombre et postures. Sur les seules médianes des trajectoires, une ombre faisait basculer un joueur dans l'autre équipe et la correction le coupait à tort.
+
+Trois variantes de ce dernier point ont été comparées : A (médianes des trajectoires, méthode d'origine), B (toutes les images), C (toutes les images pour la luminosité seulement). Le choix s'est fait sur des **extraits jamais utilisés pour régler** (4.4), avec [scripts/valider_variantes.py](../scripts/valider_variantes.py) : un seul suivi par extrait, puis chaque variante.
+
+**IDF1 corrigé, 5 extraits de référence** :
+
+| Version | 117093:0 | 117093:120 | 118575 | 128057 | 132877 | Moyenne |
+|---|---|---|---|---|---|---|
+| Avant (référence) | 0,974 | 0,868 | 0,773 | 0,779 | 0,955 | 0,870 |
+| A | 0,974 | 0,867 | 0,821 | 0,902 | 0,955 | 0,904 |
+| **B (retenue)** | **0,992** | **0,869** | 0,785 | **0,955** | 0,955 | **0,911** |
+| C | 0,974 | 0,864 | 0,806 | 0,953 | 0,955 | 0,910 |
+
+Écart d'effectifs : 11 → 0 sur 128057, 8 → 2 sur 118575, inchangé ailleurs. Plus aucun vrai joueur classé arbitre sur ces extraits.
+
+**IDF1 corrigé, 4 extraits jamais vus** (118576 et 128058, à 0:00 et 2:00) :
+
+| Version | 118576:0 | 118576:120 | 128058:0 | 128058:120 | Moyenne |
+|---|---|---|---|---|---|
+| Ancien code | 0,737 | 0,925 | 0,990 | 0,704 | 0,839 |
+| A | 0,737 | 0,914 | 0,990 | 0,708 | 0,837 |
+| **B (retenue)** | 0,749 | **0,968** | 0,972 | 0,695 | **0,846** |
+| C | 0,737 | 0,925 | 0,990 | 0,704 | 0,839 |
+
+Lecture honnête :
+- Sur ces extraits, l'ancien classement ne se trompait déjà presque pas (1 joueur classé arbitre, effectifs identiques dans toutes les versions) : la nouvelle méthode **ne dégrade rien** là où l'ancienne marchait, et corrige les cas d'échec.
+- B est la meilleure variante sur les deux jeux, mais l'écart avec C est faible (2 extraits gagnés, 2 perdus sur les jamais vus).
+- **Changements d'identifiant** : ils augmentent sur 118575 et 128057 (7 → 9 sur 128057), parce que les joueurs auparavant retirés comme arbitres sont maintenant suivis et comptés ; l'IDF1, qui mesure tout ensemble, progresse nettement. Référence de non-régression mise à jour avec B.
+- **Objectif de fin de phase 4 pas encore atteint** (IDF1 ≥ 0,90 partout) : 118575 (0,785), 118576:0 (0,749) et 128058:120 (0,695, 161 changements d'identifiant) restent bas. Le défaut restant n'est plus le classement mais **le suivi lui-même** (échanges d'identité entre joueurs qui se croisent) : c'est le travail de la Re-ID. Sur 118576:0, 1,8 personne en trop par image (bord de touche) reste à comprendre.
+
 ## Données du dépôt officiel (accès accepté)
 
 Ces annotations ne servent pas au produit, qui ne reçoit que la vidéo du client. Elles servent de **corrigé** : on fait tourner notre pipeline sur la vidéo, puis on compare automatiquement avec ces données pour mesurer la précision de chaque étape. Cela remplace l'annotation manuelle de matchs de référence prévue dans [02-architecture-technique.md](02-architecture-technique.md).

@@ -116,12 +116,8 @@ def test_purete_parfaite_sans_echange(cfg):
     assert p.min() == pytest.approx(1.0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Fragilité connue, phase 4 (docs/10-plan-refonte.md) : quand une équipe est très homogène, "
-    "un joueur dont la nuance s'écarte d'environ 10 unités de teinte est classé arbitre.",
-)
 def test_classer_joueur_a_nuance_un_peu_differente(cfg):
+    """Fragilité corrigée en phase 4.3 : un joueur un peu loin de son équipe n'est plus classé arbitre."""
     couleurs, pred = scene()
     # Équipe bleue très homogène, sauf le joueur 3 (maillot plus vif : a +10, b -10).
     bleus = couleurs.track_id <= 10
@@ -129,3 +125,70 @@ def test_classer_joueur_a_nuance_un_peu_differente(cfg):
     couleurs.loc[couleurs.track_id == 3, ["a", "b"]] = [145.0, 78.0]
     pistes = classer(couleurs, pred, cfg)
     assert pistes.loc[3, ["equipe", "role"]].tolist() == ["A", "joueur"]
+
+
+def test_classer_joueurs_a_l_ombre_restent_dans_leur_equipe(cfg):
+    """Cas de 128057 : plusieurs joueurs d'une équipe, plus sombres (à l'ombre), loin de son cœur.
+
+    Ils ne doivent pas devenir des arbitres : l'arbitre central est un seul cas à part, le plus
+    éloigné des deux équipes.
+    """
+    couleurs, pred = scene()
+    bleus = couleurs.track_id <= 10
+    couleurs.loc[bleus, ["L", "a", "b"]] = [116.0, 135.0, 88.0]
+    a_l_ombre = couleurs.track_id.isin([2, 5, 7, 9])
+    couleurs.loc[a_l_ombre, ["L", "a", "b"]] = [80.0, 146.0, 76.0]
+    pistes = classer(couleurs, pred, cfg)
+    assert (pistes.loc[[2, 5, 7, 9], "equipe"] == "A").all()
+    assert (pistes.loc[[2, 5, 7, 9], "role"] == "joueur").all()
+    assert set(pistes.index[pistes.role == "arbitre"]) == {23}
+
+
+def test_un_seul_arbitre_central_a_la_fois(cfg):
+    """Deux morceaux noirs successifs sont le même arbitre ; deux noirs présents ensemble, non."""
+    couleurs, pred = scene()
+    # Le morceau 23 s'arrête à l'image 24, le morceau 25 (même couleur) prend la suite.
+    garder = ~((couleurs.track_id == 23) & (couleurs.frame >= 25))
+    suite = couleurs[(couleurs.track_id == 23) & (couleurs.frame >= 25)].assign(track_id=25)
+    couleurs = pd.concat([couleurs[garder], suite], ignore_index=True)
+    p23 = (pred.track_id == 23) & (pred.frame >= 25)
+    pred = pd.concat([pred[~p23], pred[p23].assign(track_id=25)], ignore_index=True)
+    pistes = classer(couleurs, pred, cfg)
+    assert set(pistes.index[pistes.role == "arbitre"]) == {23, 25}
+
+
+def test_personne_au_banc_n_est_pas_un_gardien(cfg):
+    """Cas de 128057 : une personne assise hors du terrain, de la couleur du gardien, près de son camp."""
+    couleurs, pred = scene()
+    rouge = couleurs[couleurs.track_id == 22].assign(track_id=26)
+    couleurs = pd.concat([couleurs, rouge], ignore_index=True)
+    banc = pred[pred.track_id == 22].assign(track_id=26, X_m=80.0, Y_m=-0.5)
+    pred = pd.concat([pred, banc], ignore_index=True)
+    pistes = classer(couleurs, pred, cfg)
+    assert pistes.loc[26, "role"] != "gardien"
+    assert pistes.loc[22, ["equipe", "role"]].tolist() == ["B", "gardien"]
+
+
+def test_ecart_couleur_par_image_tolere_l_ombre(cfg):
+    """« images » et « luminosite_images » élargissent l'écart de L quand une équipe passe à l'ombre."""
+    import dataclasses
+
+    from scorefoot.equipes.classement import stats_par_image
+
+    cfg = dataclasses.replace(cfg, equipes=dataclasses.replace(cfg.equipes, ecart_couleur="trajectoires"))
+    couleurs, pred = scene()
+    pistes = classer(couleurs, pred, cfg)
+    # La moitié des images des bleus à l'ombre (L − 40), même teinte.
+    ombre = (couleurs.track_id <= 10) & (couleurs.frame % 2 == 0)
+    couleurs.loc[ombre, "L"] -= 40
+    stats = {
+        e: (np.array(s["mediane_Lab"]), np.array(s["ecart_typique_Lab"])) for e, s in pistes.attrs["stats"].items()
+    }
+    ecart_min = np.array([cfg.equipes.ecart_min_L, cfg.equipes.ecart_min_a, cfg.equipes.ecart_min_b])
+    l_ = {m: stats_par_image(couleurs, pistes, stats, ecart_min, m)["A"]["ecart_typique_Lab"] for m in
+          ["trajectoires", "images", "luminosite_images"]}  # fmt: skip
+    assert l_["images"][0] > 2 * l_["trajectoires"][0]
+    assert l_["luminosite_images"][0] == l_["images"][0]
+    assert l_["luminosite_images"][1:] == l_["trajectoires"][1:]  # teinte inchangée
+    with pytest.raises(ValueError, match="ecart_couleur"):
+        stats_par_image(couleurs, pistes, stats, ecart_min, "autre")

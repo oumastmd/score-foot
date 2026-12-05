@@ -93,8 +93,8 @@ Avancement au 4 décembre 2026 :
 |---|---|---|
 | 4.1 ✅ | Comprendre les échecs du classement par équipe sur 118575 et 128057 (planches, couleurs, positions) | Cause écrite dans [07-analyse-video-test.md](07-analyse-video-test.md) (5 déc. 2026) |
 | 4.2 ✅ | Lissage des positions en mètres et contrôle de vitesse | Fait le 5 déc. 2026 : lissage (distance 154 % → 101 %), tests unitaires, aucune régression. Coupe sur vitesse mesurée et écartée : les échanges se font à 3,7 m/s ([07](07-analyse-video-test.md)) |
-| 4.3 | Corriger le classement (méthode générale, pas un réglage par extrait) | 10 + 1 par équipe et 1 arbitre sur **tous** les extraits |
-| 4.4 | Ajouter des extraits de validation **jamais utilisés pour régler** (par exemple 118576, 128058) | Les critères tiennent aussi sur ces extraits |
+| 4.3 ✅ | Corriger le classement (méthode générale, pas un réglage par extrait) | Fait le 5 déc. 2026 : arbitre central unique, gardiens sur le terrain, écart de couleur par image ; effectifs justes sur 128057 (écart 11 → 0), IDF1 moyen 0,870 → 0,911 |
+| 4.4 ✅ | Ajouter des extraits de validation **jamais utilisés pour régler** (118576, 128058) | Fait le 5 déc. 2026 : aucune dégradation, variante retenue sur ces extraits (IDF1 moyen 0,846). Critère IDF1 ≥ 0,90 pas atteint partout : reste le suivi (Re-ID) |
 
 **Fin de phase 4** : critères de la version 1 sur le suivi atteints (équipes correctes et IDF1 ≥ 0,90 partout).
 

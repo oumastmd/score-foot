@@ -50,6 +50,28 @@
       "chemin": "data/raw/soccertrack_v2_officiel/raw/132877/132877_keypoints.json",
       "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/132877/132877_keypoints.json", "acces": "restreint",
       "sha256": "d2da4b169ccf30e727999ed9abf3fb695166a8adf047c6e3cf96ef13aa79997c"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2/videos/118576.mp4",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "videos/118576.mp4", "acces": "public",
+      "taille": 298409129,
+      "sha256": "30ca9c6caef46a5f2de5f2664ddcc675585fe35f75bd6b7f779cdd6e099498d1"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2/videos/128058.mp4",
+      "depot": "trackbench/soccertrack_v2", "fichier_depot": "videos/128058.mp4", "acces": "public",
+      "taille": 291440428,
+      "sha256": "31fc2bd1f8010773b6993ba2f973aed895bd80e4b685f6f02d8df9872128e5e4"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2_officiel/raw/118576/118576_keypoints.json",
+      "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/118576/118576_keypoints.json", "acces": "restreint",
+      "sha256": "c49177f5cf404afb2a7d32f7fc63d01a2ab0a605d95a48660fee693d65417820"
+    },
+    {
+      "chemin": "data/raw/soccertrack_v2_officiel/raw/128058/128058_keypoints.json",
+      "depot": "atomscott/soccertrack-v2", "fichier_depot": "raw/128058/128058_keypoints.json", "acces": "restreint",
+      "sha256": "3b1c6cae39e81a7503e2ea25107dd9979ee077ee4d94405f658b692bbd8613da"
     }
   ]
 }

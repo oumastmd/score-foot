@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-04",
-  "commit": "8f01c1c (modifications non commitées)",
+  "date": "2026-12-05",
+  "commit": "2e9ad40 (modifications non commitées)",
   "tolerances": {
     "detection_rappel": {
       "sens": "plus haut = mieux",
@@ -40,10 +40,82 @@
       "detection_rappel": 0.9828,
       "suivi_brut_IDF1": 0.8632,
       "effectifs_ecart": 0,
-      "corrige_IDR": 0.9678,
-      "corrige_IDF1": 0.9735,
-      "corrige_changements": 14,
+      "corrige_IDR": 0.9861,
+      "corrige_IDF1": 0.9919,
+      "corrige_changements": 12,
       "corrige_personnes_en_trop": 0.0348,
+      "corrige_identifiants_par_joueur": 1.1818,
+      "effectifs": {
+        "A": [
+          10,
+          1
+        ],
+        "B": [
+          10,
+          1
+        ],
+        "arbitres": 1
+      },
+      "coupes": 3,
+      "recollages": 9,
+      "trajectoires_corrigees": 22
+    },
+    "117093:120": {
+      "detection_rappel": 0.9209,
+      "suivi_brut_IDF1": 0.7039,
+      "effectifs_ecart": 2,
+      "corrige_IDR": 0.8332,
+      "corrige_IDF1": 0.8691,
+      "corrige_changements": 56,
+      "corrige_personnes_en_trop": 0.1098,
+      "corrige_identifiants_par_joueur": 2.4545,
+      "effectifs": {
+        "A": [
+          9,
+          1
+        ],
+        "B": [
+          9,
+          1
+        ],
+        "arbitres": 1
+      },
+      "coupes": 8,
+      "recollages": 21,
+      "trajectoires_corrigees": 27
+    },
+    "118575:0": {
+      "detection_rappel": 0.8858,
+      "suivi_brut_IDF1": 0.6957,
+      "effectifs_ecart": 2,
+      "corrige_IDR": 0.7436,
+      "corrige_IDF1": 0.7846,
+      "corrige_changements": 55,
+      "corrige_personnes_en_trop": 0.1968,
+      "corrige_identifiants_par_joueur": 2.8182,
+      "effectifs": {
+        "A": [
+          10,
+          1
+        ],
+        "B": [
+          8,
+          1
+        ],
+        "arbitres": 1
+      },
+      "coupes": 4,
+      "recollages": 19,
+      "trajectoires_corrigees": 31
+    },
+    "128057:0": {
+      "detection_rappel": 0.9807,
+      "suivi_brut_IDF1": 0.8777,
+      "effectifs_ecart": 0,
+      "corrige_IDR": 0.9491,
+      "corrige_IDF1": 0.9553,
+      "corrige_changements": 9,
+      "corrige_personnes_en_trop": 0.0656,
       "corrige_identifiants_par_joueur": 1.3182,
       "effectifs": {
         "A": [
@@ -56,81 +128,9 @@
         ],
         "arbitres": 1
       },
-      "coupes": 2,
-      "recollages": 6,
-      "trajectoires_corrigees": 24
-    },
-    "117093:120": {
-      "detection_rappel": 0.9209,
-      "suivi_brut_IDF1": 0.7039,
-      "effectifs_ecart": 2,
-      "corrige_IDR": 0.8292,
-      "corrige_IDF1": 0.8676,
-      "corrige_changements": 53,
-      "corrige_personnes_en_trop": 0.1098,
-      "corrige_identifiants_par_joueur": 2.4091,
-      "effectifs": {
-        "A": [
-          9,
-          1
-        ],
-        "B": [
-          9,
-          1
-        ],
-        "arbitres": 1
-      },
-      "coupes": 6,
-      "recollages": 22,
-      "trajectoires_corrigees": 23
-    },
-    "118575:0": {
-      "detection_rappel": 0.8858,
-      "suivi_brut_IDF1": 0.6957,
-      "effectifs_ecart": 8,
-      "corrige_IDR": 0.6835,
-      "corrige_IDF1": 0.7728,
-      "corrige_changements": 44,
-      "corrige_personnes_en_trop": 0.1473,
-      "corrige_identifiants_par_joueur": 2.381,
-      "effectifs": {
-        "A": [
-          7,
-          1
-        ],
-        "B": [
-          8,
-          1
-        ],
-        "arbitres": 4
-      },
-      "coupes": 6,
-      "recollages": 20,
-      "trajectoires_corrigees": 27
-    },
-    "128057:0": {
-      "detection_rappel": 0.9807,
-      "suivi_brut_IDF1": 0.8777,
-      "effectifs_ecart": 11,
-      "corrige_IDR": 0.7055,
-      "corrige_IDF1": 0.779,
-      "corrige_changements": 7,
-      "corrige_personnes_en_trop": 1.2115,
-      "corrige_identifiants_par_joueur": 1.3333,
-      "effectifs": {
-        "A": [
-          6,
-          1
-        ],
-        "B": [
-          9,
-          2
-        ],
-        "arbitres": 6
-      },
-      "coupes": 1,
+      "coupes": 0,
       "recollages": 1,
-      "trajectoires_corrigees": 24
+      "trajectoires_corrigees": 25
     },
     "132877:0": {
       "detection_rappel": 0.9786,
