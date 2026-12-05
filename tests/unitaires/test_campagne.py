@@ -97,5 +97,6 @@ def test_requete_notebook_privee_et_lancee():
                                 ["u/score-foot-donnees"])  # fmt: skip
     assert r["kernelExecutionType"] == "SaveAndRunAll" and r["isPrivate"] and r["enableGpu"]
     assert r["datasetDataSources"] == ["u/score-foot-points-cles"]
-    assert r["kernelDataSources"] == ["u/score-foot-donnees"]
+    assert r["kernelDataSources"] == r["kernelDataSourcesSetter"] == ["u/score-foot-donnees"]
+    assert r["datasetDataSourcesSetter"] == ["u/score-foot-points-cles"]  # sans « Setter », rien n'est attaché
     assert r["newTitle"] == "score-foot-campagne-gpu"

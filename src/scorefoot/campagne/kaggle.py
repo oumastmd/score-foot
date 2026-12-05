@@ -202,6 +202,7 @@ def requete_notebook(ident: str, code: str, gpu: bool, datasets: list[str], noya
             "kernelType": "script", "hasKernelType": True, "isPrivate": True, "hasIsPrivate": True,
             "enableGpu": gpu, "hasEnableGpu": True, "enableInternet": True, "hasEnableInternet": True,
             "datasetDataSources": datasets, "kernelDataSources": noyaux,
+            "datasetDataSourcesSetter": datasets, "kernelDataSourcesSetter": noyaux,
             "kernelExecutionType": "SaveAndRunAll", "hasKernelExecutionType": True}  # fmt: skip
 
 
