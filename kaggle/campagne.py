@@ -1,5 +1,5 @@
 # ruff: noqa: E402  (bloc PARAMÈTRES en tête, rempli par scorefoot.campagne.kaggle)
-"""Notebook Kaggle « score-foot-campagne » : exécute une campagne score-foot sur GPU.
+"""Notebook Kaggle « score-foot-campagne-gpu » : exécute une campagne score-foot sur GPU.
 
 Modèle versionné. `scorefoot campagne --ou kaggle` remplit les PARAMÈTRES et le lance ; on peut aussi
 le coller tel quel dans un notebook Kaggle et le lancer à la main.

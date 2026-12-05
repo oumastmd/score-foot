@@ -4,7 +4,7 @@ Trois éléments sur Kaggle, tous privés (procédure complète : docs/13-kaggle
 - notebook « score-foot-donnees » (modèle kaggle/donnees.py) : télécharge une fois les vidéos et
   annotations publiques ; sa sortie sert d'entrée aux campagnes (les vidéos ne passent pas par le Mac) ;
 - dataset « score-foot-points-cles » : les 4 fichiers de calibration à accès restreint, envoyés du Mac ;
-- notebook « score-foot-campagne » (modèle kaggle/campagne.py) : récupère le code, installe les
+- notebook « score-foot-campagne-gpu » (modèle kaggle/campagne.py) : récupère le code, installe les
   dépendances, branche les données et lance l'exécuteur commun.
 
 Deux sources pour le code de la campagne :
@@ -45,7 +45,7 @@ DEPOT = "https://github.com/oumastmd/score-foot.git"
 SLUG_CODE = "score-foot-code"
 SLUG_POINTS = "score-foot-points-cles"
 SLUG_DONNEES = "score-foot-donnees"
-SLUG_NOYAU = "score-foot-campagne"
+SLUG_NOYAU = "score-foot-campagne-gpu"
 SOURCES = ["github", "dataset"]
 CODE = ["src", "configs", "scripts", "tests", "kaggle", "pyproject.toml"]
 CITATION = """Points clés : SoccerTrack v2, Atom Scott et al., arXiv:2508.01802, \

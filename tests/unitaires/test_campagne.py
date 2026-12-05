@@ -93,9 +93,9 @@ def test_reponse_mcp_en_flux_sse():
 
 def test_requete_notebook_privee_et_lancee():
     """Save & Run All, privé, sources complètes : sans ce type d'exécution, pas de secrets."""
-    r = kaggle.requete_notebook("u/score-foot-campagne", "print(1)", True, ["u/score-foot-points-cles"],
+    r = kaggle.requete_notebook("u/score-foot-campagne-gpu", "print(1)", True, ["u/score-foot-points-cles"],
                                 ["u/score-foot-donnees"])  # fmt: skip
     assert r["kernelExecutionType"] == "SaveAndRunAll" and r["isPrivate"] and r["enableGpu"]
     assert r["datasetDataSources"] == ["u/score-foot-points-cles"]
     assert r["kernelDataSources"] == ["u/score-foot-donnees"]
-    assert r["newTitle"] == "score-foot-campagne"
+    assert r["newTitle"] == "score-foot-campagne-gpu"

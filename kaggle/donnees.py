@@ -4,7 +4,7 @@
 Modèle versionné, lancé par `scorefoot campagne donnees`. Clone le dépôt (secret GITHUB_TOKEN pour un
 dépôt privé), télécharge les vidéos et annotations publiques de SoccerTrack v2 (CC BY 4.0) depuis
 Hugging Face en vérifiant leurs empreintes, et les laisse dans /kaggle/working/data/raw/. Cette sortie
-sert d'entrée au notebook « score-foot-campagne » : les vidéos ne passent jamais par le Mac.
+sert d'entrée au notebook « score-foot-campagne-gpu » : les vidéos ne passent jamais par le Mac.
 Les points clés (accès restreint) sont fournis à part, par le dataset « score-foot-points-cles ».
 """
 
