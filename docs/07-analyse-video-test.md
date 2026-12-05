@@ -286,6 +286,62 @@ Conclusions :
 - **Reproductibilité Mac / Kaggle** : la non-régression YOLO sur Kaggle diffère légèrement de la référence mesurée sur le Mac (6 mesures hors tolérance, dont 118575 et 128057), alors que le code est le même : calcul GPU différent (CUDA contre MPS). `tests/regression/reference.json` ne vaut que pour le Mac ; sur Kaggle, il faut comparer des campagnes Kaggle entre elles.
 - **Contrôle qualité YOLO11x** (150 images, 3 300 joueurs annotés) : 23 angles morts de RF-DETR (A, 0,15 par image, surtout des joueurs serrés sur 118575), 47 joueurs manqués par les deux (B), 1 654 personnes vues par les deux mais absentes des annotations (C, surtout hors terrain), 627 détections isolées de RF-DETR (D). Planches dans `qualite/2026-12-05/` de la campagne, à revoir à la main.
 
+## Pourquoi le classement par équipe échoue sur 118575 et 128057 (phase 4.1, 5 décembre 2026)
+
+Outil : [scripts/diagnostic_equipes.py](../scripts/diagnostic_equipes.py). Les annotations ne donnent pas l'équipe mais l'identité des 22 joueurs : on apparie nos trajectoires aux joueurs annotés et on regarde dans quelle classe chaque vrai joueur a été rangé (suivi YOLO11m + ByteTrack de `data/output/validation/`).
+
+| Extrait | Vrais joueurs classés « arbitre » | Part des images d'un joueur rangées en arbitre | Joueurs partagés entre A et B |
+|---|---|---|---|
+| 117093:0 | 0 | 0 % | 2 |
+| 117093:120 | 0 | 2 % | 4 |
+| 118575:0 | **3** | **14 %** | 2 |
+| 128057:0 | **5** | **23 %** | 0 |
+| 132877:0 | 0 | 0 % | 0 |
+
+**Cause principale : tout joueur un peu loin de la couleur de son équipe devient « arbitre ».** L'affinage (`classement.py`, étape 2) garde dans une équipe les trajectoires à moins de 3,2 écarts typiques de sa couleur médiane ; tout le reste est « gardien ou arbitre ». Or :
+- l'écart typique est mesuré sur le **cœur** de l'équipe, qui rétrécit à chaque passe : sur 128057, l'équipe bleue ne garde que 7 joueurs, son écart tombe au minimum imposé (8 / 4 / 4 en Lab), et le seuil réel n'est plus que d'environ 13 unités de teinte ;
+- la vraie variation d'un même maillot est plus grande : **soleil et ombre** (L de 63 à 119 pour les bleus de 128057, un blanc à L 158 au lieu de 222 dans l'ombre) et compression vidéo ;
+- rien ne limite le nombre d'arbitres : la règle en accepte 7, alors qu'il n'y a qu'**un** arbitre central sur le terrain. Sur la planche de 128057, la ligne « arbitre » contient 5 joueurs bleus, 1 joueur blanc à l'ombre et un seul vrai arbitre (en noir). Sur 118575 : 2 joueurs beiges au soleil et 3 bleus.
+
+Sur 117093 et 132877, les maillots sont très différents et l'éclairage plus égal : la marge suffit, d'où le succès sur ces extraits seulement (les seuils y avaient été réglés).
+
+**Cause secondaire : des personnes hors du terrain deviennent gardiens.** Sur 128057, 3 personnes assises au banc (Y ≈ −0,4 m) sont rattachées au gardien B par la règle « même couleur, même camp », qui ne vérifie pas qu'elles sont sur le terrain.
+
+**Hors classement : des trajectoires mélangent deux joueurs** (part d'images du joueur principal 0,5 à 0,7 sur quelques trajectoires de 118575). C'est un défaut du suivi (échange d'identifiant), traité par la correction et par l'étape 4.2 (vitesse impossible).
+
+**Pistes pour 4.3 (méthode générale, sans réglage par extrait)** :
+1. Décider « équipe A ou B » par la **comparaison des deux distances** (la plus proche gagne, avec une marge), pas par un seuil absolu.
+2. N'appeler « arbitre » que les trajectoires loin **des deux** équipes, et **au plus un arbitre central présent à la fois** (contrainte du football).
+3. Rendre la couleur moins sensible à l'ombre : poids de L réduit aussi à l'affinage, ou normalisation par la luminosité de la pelouse voisine.
+4. Gardiens et morceaux rattachés : seulement sur le terrain (pas sur la touche ni au banc).
+
+## Positions lissées et vitesses (phase 4.2, 5 décembre 2026)
+
+Code : [scorefoot/suivi/lissage.py](../src/scorefoot/suivi/lissage.py), appliqué aux trajectoires corrigées (colonnes `X_lisse`, `Y_lisse`, `vitesse_m_s` de `trajectoires_corrigees.parquet`). Les positions brutes `X_m`, `Y_m` ne changent pas : non-régression identique.
+
+**Mesure 1 : la coupe sur « vitesse impossible » ne sert pas à trouver les échanges d'identité.** Sur les 5 extraits (78 223 images de joueurs bien suivis, 134 vrais échanges) :
+
+| | Vitesse médiane | p99 | p99,9 |
+|---|---|---|---|
+| Image à image (0,04 s), images normales | 3,1 m/s | 25 m/s | 72 m/s |
+| Sur 0,2 s, images normales | 2,5 m/s | 12,4 m/s | 23,6 m/s |
+| Sur 0,2 s, **aux vrais échanges** | **3,7 m/s** | | |
+
+Un échange d'identité arrive quand deux joueurs se croisent, donc côte à côte : il n'y a pas de saut de position. Une coupe à 12 m/s sur 0,2 s aurait fait 889 fausses coupes pour 4 % des échanges trouvés. **Décision : pas de coupe sur la vitesse.** Les échanges restent l'affaire de la correction par la couleur et, plus tard, de la Re-ID.
+
+**Mesure 2 : le bruit des positions gonfle la distance parcourue de moitié.** Le point au sol tremble (boîte qui change de taille quand un joueur est masqué, 1 pixel ≈ 0,5 m au fond du terrain).
+
+| Lissage | Distance / distance annotée | Erreur de position p90 |
+|---|---|---|
+| Aucun | 154 % | 0,40 m |
+| **Médiane puis moyenne sur 5 images (retenu)** | **101 %** | **0,40 m** |
+| Médiane puis moyenne sur 9 images | 93 % | 0,44 m |
+| Moyenne sur 13 images | 93 % | 0,47 m |
+
+La référence est la distance des annotations légèrement lissée (0,2 s), car les boîtes annotées tremblent aussi. Les bouts de trajectoire sont prolongés par symétrie pour ne pas tirer un joueur en mouvement vers l'intérieur, et un trou de plus de 5 images coupe le lissage.
+
+**Résultat sur les trajectoires corrigées** : 127 à 238 m/min au lieu de 217 à 325 m/min ; vitesse moyenne 1,9 à 3,7 m/s, p99 7,6 à 11 m/s. **Limite** : il reste des pointes au-dessus de 10 m/s (604 images sur les 5 extraits, environ 1,5 %) ; 28 % sont près d'un trou ou d'un recollage (morceaux mal raccordés), le reste vient de boîtes déformées pendant plusieurs images. La partie physique (B5) devra exclure ces pointes avant de calculer sprints et vitesse maximale.
+
 ## Données du dépôt officiel (accès accepté)
 
 Ces annotations ne servent pas au produit, qui ne reçoit que la vidéo du client. Elles servent de **corrigé** : on fait tourner notre pipeline sur la vidéo, puis on compare automatiquement avec ces données pour mesurer la précision de chaque étape. Cela remplace l'annotation manuelle de matchs de référence prévue dans [02-architecture-technique.md](02-architecture-technique.md).

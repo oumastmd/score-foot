@@ -91,8 +91,8 @@ Avancement au 4 décembre 2026 :
 
 | Étape | Détail | Critère de fin |
 |---|---|---|
-| 4.1 | Comprendre les échecs du classement par équipe sur 118575 et 128057 (planches, couleurs, positions) | Cause écrite dans [07-analyse-video-test.md](07-analyse-video-test.md) |
-| 4.2 | Lissage des positions en mètres et contrôle de vitesse (coupe sur saut impossible) | Tests unitaires + aucune régression |
+| 4.1 ✅ | Comprendre les échecs du classement par équipe sur 118575 et 128057 (planches, couleurs, positions) | Cause écrite dans [07-analyse-video-test.md](07-analyse-video-test.md) (5 déc. 2026) |
+| 4.2 ✅ | Lissage des positions en mètres et contrôle de vitesse | Fait le 5 déc. 2026 : lissage (distance 154 % → 101 %), tests unitaires, aucune régression. Coupe sur vitesse mesurée et écartée : les échanges se font à 3,7 m/s ([07](07-analyse-video-test.md)) |
 | 4.3 | Corriger le classement (méthode générale, pas un réglage par extrait) | 10 + 1 par équipe et 1 arbitre sur **tous** les extraits |
 | 4.4 | Ajouter des extraits de validation **jamais utilisés pour régler** (par exemple 118576, 128058) | Les critères tiennent aussi sur ces extraits |
 
