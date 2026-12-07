@@ -82,6 +82,7 @@ Jamais de vidéos de clients sur Kaggle ni sur aucun service tiers non européen
 | 3 déc. 2026 | `yolo11s.pt`, `yolo11m.pt` (pré-entraînés sur COCO) | Ultralytics (téléchargement automatique) | AGPL-3.0 | Prototype de recherche : détection des joueurs | ⚠️ À remplacer avant tout usage commercial |
 | 4 déc. 2026 | `rf-detr-medium.pth` (405 Mo, SHA-256 `749ff607…`), pré-entraîné sur COCO | Roboflow, téléchargement automatique par `rfdetr` dans `~/.cache/roboflow/models/` | Apache 2.0 (taille Medium) | Phase 3 : détecteur du produit (candidat retenu) | ✅ |
 | 5 déc. 2026 | `yolo11x.pt` (115 Mo, SHA-256 `7bc158aa…`), pré-entraîné sur COCO | Ultralytics (GitHub) | AGPL-3.0 | **Contrôle qualité interne uniquement** ([12-controle-qualite-yolo.md](12-controle-qualite-yolo.md)) : signale des désaccords, jamais source d'étiquettes | ⚠️ Hors produit |
+| 7 déc. 2026 | `facebook/dinov2-small` (Hugging Face), embeddings d'apparence | Meta (Hugging Face) | Apache 2.0 | Essai local de faisabilité du Re-ID sur 128058:120 : mesure seulement, rien dans le produit |
 | 4 déc. 2026 | `rf-detr-large-2026.pth` (136 Mo, SHA-256 `0f4e20e1…`), pré-entraîné sur COCO | Roboflow, idem | Apache 2.0 (taille Large) | Phase 3 : comparaison | ✅ Non retenu (pas meilleur que Medium) |
 
 ### Bibliothèques installées
@@ -129,3 +130,17 @@ Avant d'ajouter une bibliothèque, un modèle ou un dataset :
 - [PARSeq](https://github.com/baudm/parseq)
 - [FFmpeg : licence et aspects juridiques](https://www.ffmpeg.org/legal.html)
 - [PnLCalib (article)](https://arxiv.org/abs/2404.08401)
+
+## Re-ID par l'apparence : candidats (7 décembre 2026, non intégrés)
+
+Besoin : séparer des coéquipiers qui se croisent en groupe dense (128058:120, échanges de 10 à 15 s). Rien de ci-dessous n'est dans le produit ; tout est à vérifier avant usage.
+
+| Option | Code | Poids | Verdict |
+|---|---|---|---|
+| `trackers` BoT-SORT + Re-ID (`reid`) avec encodeur OSNet | Apache 2.0 (annoncé par le journal des modifications de `trackers`) | `imagenet` (torchreid) ou `sportsmot` (OSNet ajusté sur SportsMOT, via Deep-EIoU) : licence des poids et de SportsMOT **non vérifiée** | Meilleure intégration (déjà notre bibliothèque de suivi). Poids à clarifier avant le produit |
+| OSNet de `torchreid`, poids du zoo (MSMT17, Market1501, CUHK03) | MIT | MIT annoncé, mais entraînés sur des jeux de données à conditions de recherche | ❌ Pas pour le produit. Acceptable comme **instrument de mesure local** seulement |
+| OSNet (code MIT) **réentraîné par nous** sur SoccerTrack v2 | MIT | Les nôtres | ✅ Licence propre (CC BY 4.0, citation obligatoire). Coût : entraînement sur GPU Kaggle ; incertitude : séparer des maillots identiques à ~50 px de haut |
+| Embeddings génériques DINOv2 ou SigLIP | Apache 2.0 | Apache 2.0 | ✅ Licence propre, aucun entraînement : bon test rapide de faisabilité |
+| DINOv3 | Licence Meta personnalisée | Idem | ⚠️ Usage commercial permis mais conditions (redistribution, interdits) : revue juridique avant tout usage |
+
+Sources : [journal des modifications de `trackers`](https://trackers.roboflow.com/develop/changelog/), [poids OSNet pour `trackers`](https://huggingface.co/CondadosAI/osnet-trackers/blob/main/README.md), [SoccerTrack v2](https://atomscott.github.io/SoccerTrack-v2/), [licence DINOv3](https://ai.meta.com/resources/models-and-libraries/dinov3-license).
