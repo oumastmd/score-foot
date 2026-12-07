@@ -62,6 +62,8 @@ def construire_parseur() -> argparse.ArgumentParser:
     p.add_argument("--actions", required=True, help="JSON : liste de {joueur, image, type}")
     p.add_argument("--sortie", required=True, help="dossier des montages")
     p.add_argument("--correspondance", help="JSON : fusions d'identifiants et noms des joueurs")
+    p.add_argument("--trajectoires", help="trajectoires_corrigees.parquet : le joueur est suivi et entouré")
+    p.add_argument("--mode", choices=["panorama", "surligne", "recadre"], help="remplace clips.mode (configuration)")
     p.add_argument("--config", help="fichier de configuration TOML (par défaut configs/defaut.toml)")
 
     p = sous.add_parser("regression", help="test de non-régression")
@@ -117,11 +119,14 @@ def main(argv: list[str] | None = None) -> int:
 
         return 1 if donnees.executer(args.verifier) else 0
 
-    cfg = charger_config(args.config)
+    cfg = charger_config(args.config, {"clips": {"mode": args.mode}} if getattr(args, "mode", None) else None)
     if args.commande == "clips":
+        import pandas as pd
+
         from scorefoot.clips.produire import lire_actions, produire
 
-        produire(args.video, lire_actions(args.actions), args.sortie, cfg, args.correspondance)
+        trajectoires = pd.read_parquet(args.trajectoires) if args.trajectoires else None
+        produire(args.video, lire_actions(args.actions), args.sortie, cfg, args.correspondance, trajectoires)
         return 0
     if args.commande == "regression":
         from scorefoot import regression

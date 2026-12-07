@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from scorefoot.actions.alignement import chercher_decalage, identifiants_joueurs
-from scorefoot.clips import correspondance, montage
+from scorefoot.clips import correspondance, montage, rendu
 from scorefoot.clips.produire import produire
 from scorefoot.config import charger_config
 
@@ -141,3 +141,51 @@ def test_identifiants_joueurs_un_pour_un_avec_contrainte_d_equipe():
     equipes = np.array(["A", "A", "A", "B", "B", "B"], object)
     table2, _ = identifiants_joueurs(P, images[dans] - decalage, ballon[dans], joueur, cote, equipes)
     assert table2 == table
+
+
+# ---------------------------------------------------------------- recadrage et surlignage
+
+
+def boites(frames, x=100.0, y=200.0, w=20.0, h=50.0):
+    return pd.DataFrame({"frame": frames, "x1": x, "y1": y, "x2": x + w, "y2": y + h})
+
+
+def test_trou_de_detection_comble_entre_images_voisines():
+    b = boites([10, 11, 14, 15]).assign(x1=[100, 110, 140, 150.0], x2=[120, 130, 160, 170.0])
+    p = rendu.boites_du_joueur(b, 10, 16)
+    assert len(p) == 6 and not p.isna().any().any()
+    assert p.x1.tolist() == [100, 110, 120, 130, 140, 150]
+
+
+def test_joueur_jamais_vu_dans_la_fenetre():
+    assert rendu.boites_du_joueur(boites([100, 101]), 10, 20) is None
+
+
+def test_vue_reste_dans_l_image_et_pieds_sous_le_centre():
+    assert rendu.vue(np.array([5.0, 5.0]), 960, 540, 4096, 1080) == (0, 0)
+    assert rendu.vue(np.array([4090.0, 1075.0]), 960, 540, 4096, 1080) == (4096 - 960, 1080 - 540)
+    x0, y0 = rendu.vue(np.array([2000.0, 600.0]), 960, 540, 4096, 1080)
+    assert x0 == 1520 and y0 == 600 - 324  # les pieds à 60 % de la hauteur de la vue
+
+
+def test_centre_lisse_ne_tremble_pas():
+    rng = np.random.default_rng(0)
+    b = boites(range(100)).assign(x1=100 + rng.normal(0, 3, 100), x2=120 + rng.normal(0, 3, 100))
+    brut = np.abs(np.diff((b.x1 + b.x2) / 2)).mean()
+    assert np.abs(np.diff(rendu.centres_lisses(b, 25)[:, 0])).mean() < 0.3 * brut
+
+
+@pytest.mark.parametrize("mode", ["recadre", "surligne"])
+def test_rendu_dimensions_et_duree(tmp_path, mode):
+    video = tmp_path / "m.mp4"
+    video_synthetique(video, n=120, taille=(320, 180))
+    cfg = charger_config(modifications={"clips": {"mode": mode, "vue_largeur_px": 160, "vue_hauteur_px": 90,
+                                                  "sortie_largeur_px": 256, "lissage_s": 0.2}}).clips  # fmt: skip
+    seg = pd.DataFrame({"debut": [10, 70], "fin": [40, 100]})
+    b = boites(range(0, 120), x=150, y=60, w=10, h=30)
+    sortie = rendu.rendre(video, seg, b, FPS, tmp_path / "j.mp4", cfg, "#7")
+    c = cv2.VideoCapture(str(sortie))
+    assert (int(c.get(3)), int(c.get(4))) == (256, 144)
+    assert abs(int(c.get(7)) - 60) <= 3
+    ok, image = c.read()
+    assert ok and (image[..., 1] > 200).any() and (image[..., 2] > 200).any()  # l'ellipse jaune est dessinée

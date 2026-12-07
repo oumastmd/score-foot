@@ -28,7 +28,7 @@ Pas de site web, pas de compte, pas de paiement : la version 1 sert à prouver q
 | # | Fonctionnalité | Sortie | État |
 |---|---|---|---|
 | A1 | Découpe des actions : de 2 à 3 s avant la réception jusqu'à la passe, au tir ou à la perte, plus 2 à 3 s | liste des actions (joueur, début, fin, type) | ⚠️ Fenêtres et fusion faites ([clips/montage.py](../src/scorefoot/clips/montage.py), 2,5 s avant et après) à partir d'une liste d'actions ; **source provisoire** = actions annotées de SoccerTrack v2. Les actions détectées dépendent de S5 et S6 |
-| A2 | Montage d'une vidéo par joueur (ffmpeg) | un `.mp4` par identifiant de joueur | ⚠️ `scorefoot clips` ([clips/produire.py](../src/scorefoot/clips/produire.py)) : 16 actions → 10 montages en 7 s sur 117093. **Reste** : le panorama 4096 px montre 22 joueurs minuscules, il faut surligner ou recadrer sur le joueur |
+| A2 | Montage d'une vidéo par joueur (ffmpeg) | un `.mp4` par identifiant de joueur | ✅ `scorefoot clips` ([clips/produire.py](../src/scorefoot/clips/produire.py), [rendu.py](../src/scorefoot/clips/rendu.py)) : trois modes (`panorama`, `surligne`, `recadre` par défaut, vue de 960 × 540 px qui suit le joueur, ellipse et numéro) ; 16 actions → 10 montages sur 117093. **Reste** : les actions viennent des annotations (S5 et S6 absents) |
 | A3 | Correction manuelle simple : fusionner deux identifiants qui sont le même joueur, donner un nom | fichier de correspondance | ✅ [clips/correspondance.py](../src/scorefoot/clips/correspondance.py) : JSON `{"fusions": [[3, 17]], "noms": {"3": "Ali"}}`, testé |
 
 ## Module B : analyse tactique

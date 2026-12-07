@@ -114,6 +114,11 @@ class Clips:
     avant_s: float
     apres_s: float
     ecart_fusion_s: float
+    mode: str
+    vue_largeur_px: float
+    vue_hauteur_px: float
+    sortie_largeur_px: float
+    lissage_s: float
 
 
 @dataclass(frozen=True)
