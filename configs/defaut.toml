@@ -64,6 +64,10 @@ gardien_meme_couleur = 25.0      # distance Lab pour rattacher un morceau au gar
 assistant_couloir_m = 6.0        # un arbitre assistant reste à moins de 6 m d'une touche
 arbitre_meme_couleur = 25.0      # distance Lab pour rattacher un morceau à l'arbitre central (comme pour le gardien)
 ecart_couleur = "images"         # écart typique des couleurs d'équipe pour les scores image par image ("trajectoires", "images", "luminosite_images") : "images" retenu en phase 4.4, meilleur IDF1 moyen sur 5 extraits de référence (0,911) et sur 4 jamais vus (0,846), 5 déc. 2026
+arbitre_couleur_assistants = 25.0 # l'arbitre central est habillé comme ses assistants : on le cherche à moins de 25 (distance Lab) de leur couleur (118576:0, 8 déc. 2026)
+hors_jeu_etendue_m = 3.0          # trajectoire immobile : 90 % de ses positions tiennent dans 3 m (118576:0, piste de staff sur la ligne : < 1 m)
+hors_jeu_marge_ligne_m = 1.5      # et collée à une ligne (ou au-delà) : la calibration se trompe d'environ 1 m
+hors_jeu_duree_min_images = 250   # au moins 10 s : un joueur qui lance une touche ne reste pas aussi longtemps
 arbitre_chevauchement_max_images = 15  # un seul arbitre central : ses morceaux ne se chevauchent pas plus de 0,6 s (tolérance du suivi)
 
 [correction]

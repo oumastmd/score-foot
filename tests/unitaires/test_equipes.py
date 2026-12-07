@@ -192,3 +192,38 @@ def test_ecart_couleur_par_image_tolere_l_ombre(cfg):
     assert l_["luminosite_images"][1:] == l_["trajectoires"][1:]  # teinte inchangée
     with pytest.raises(ValueError, match="ecart_couleur"):
         stats_par_image(couleurs, pistes, stats, ecart_min, "autre")
+
+
+def test_personne_immobile_sur_la_ligne_est_hors_jeu(cfg):
+    """Cas de 118576 : un remplaçant debout sur la touche, de la couleur d'une équipe, n'est pas un joueur."""
+    couleurs, pred = scene()
+    n = cfg.equipes.hors_jeu_duree_min_images
+    bleu = couleurs[couleurs.track_id == 1]
+    staff_c = pd.concat([bleu.assign(frame=bleu.frame + 50 * k) for k in range(n // 50 + 1)]).assign(track_id=30)
+    staff_p = pd.DataFrame({"frame": np.arange(n + 50), "track_id": 30, "X_m": 26.0, "Y_m": -0.3})
+    tout_c, tout_p = pd.concat([couleurs, staff_c], ignore_index=True), pd.concat([pred, staff_p], ignore_index=True)
+    pistes = classer(tout_c, tout_p, cfg)
+    assert pistes.loc[30, ["role", "equipe"]].tolist() == ["hors_jeu", "hors_jeu"]
+    assert (pistes.loc[1:10, "role"] == "joueur").all()
+
+
+def test_joueur_qui_longe_la_ligne_en_courant_reste_joueur(cfg):
+    couleurs, pred = scene()
+    n = cfg.equipes.hors_jeu_duree_min_images
+    bleu = couleurs[couleurs.track_id == 1]
+    c = pd.concat([bleu.assign(frame=bleu.frame + 50 * k) for k in range(n // 50 + 1)]).assign(track_id=31)
+    p = pd.DataFrame({"frame": np.arange(n + 50), "track_id": 31, "X_m": np.linspace(10, 40, n + 50), "Y_m": 0.5})
+    pistes = classer(pd.concat([couleurs, c], ignore_index=True), pd.concat([pred, p], ignore_index=True), cfg)
+    assert pistes.loc[31, "role"] != "hors_jeu"
+
+
+def test_arbitre_central_habille_comme_ses_assistants(cfg):
+    """Cas de 118576 : un joueur à la couleur atypique, plus loin des équipes que l'arbitre, n'est pas l'arbitre."""
+    couleurs, pred = scene()
+    atypique = couleurs[couleurs.track_id == 1].assign(track_id=27)
+    couleurs = pd.concat([couleurs, atypique], ignore_index=True)
+    couleurs.loc[couleurs.track_id == 27, ["L", "a", "b"]] = COULEURS["rouge"][0]  # très loin des deux équipes
+    pred = pd.concat([pred, pred[pred.track_id == 1].assign(track_id=27, X_m=45.0, Y_m=40.0)], ignore_index=True)
+    pistes = classer(couleurs, pred, cfg)
+    assert pistes.loc[23, "role"] == "arbitre"
+    assert pistes.loc[27, "role"] == "joueur"

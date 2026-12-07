@@ -18,7 +18,7 @@ from scorefoot.config import Correction
 from scorefoot.equipes.classement import distances_aux_equipes
 
 INFINI = 1e9
-ROLES_ARBITRES = ["arbitre", "arbitre_assistant"]
+ROLES_ARBITRES = ["arbitre", "arbitre_assistant", "hors_jeu"]  # retirés du suivi des joueurs
 
 
 def scores_couleur(couleurs: pd.DataFrame, stats: dict, score_max: float) -> pd.DataFrame:

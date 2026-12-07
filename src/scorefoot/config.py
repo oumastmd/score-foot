@@ -81,6 +81,10 @@ class Equipes:
     arbitre_meme_couleur: float
     arbitre_chevauchement_max_images: int
     ecart_couleur: str
+    arbitre_couleur_assistants: float
+    hors_jeu_etendue_m: float
+    hors_jeu_marge_ligne_m: float
+    hors_jeu_duree_min_images: int
 
 
 @dataclass(frozen=True)

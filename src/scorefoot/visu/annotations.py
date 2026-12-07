@@ -117,7 +117,8 @@ def video_equipes(video, pred: pd.DataFrame, pistes: pd.DataFrame, chemin, aperc
             centre = (int((d.x1 + d.x2) / 2), int(d.y2))
             axes = (int((d.x2 - d.x1) * 0.7), int(0.35 * (d.x2 - d.x1) * 0.7))
             cv2.ellipse(img, centre, axes, 0, -45, 235, couleur, 2, cv2.LINE_AA)
-            etiquette = {"gardien": "G", "arbitre": "ARB", "arbitre_assistant": "AA"}.get(info.role, str(d.track_id))
+            etiquettes = {"gardien": "G", "arbitre": "ARB", "arbitre_assistant": "AA", "hors_jeu": "HJ"}
+            etiquette = etiquettes.get(info.role, str(d.track_id))
             cv2.putText(
                 img,
                 etiquette,

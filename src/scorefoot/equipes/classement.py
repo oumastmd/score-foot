@@ -9,6 +9,9 @@
    est le plus éloigné des deux équipes, avec les morceaux de même couleur qui ne se
    chevauchent pas dans le temps (un seul arbitre central à la fois). Tous les autres
    cas à part sont des joueurs au soleil ou à l'ombre : ils vont à l'équipe la plus proche.
+4. Hors jeu : une trajectoire longue qui ne sort jamais d'une petite zone collée à une ligne de
+   touche ou de but (remplaçant, staff, ramasseur de balle), même de la couleur d'une équipe, n'est
+   pas un joueur : rôle « hors_jeu », retirée comme les arbitres.
 """
 
 from __future__ import annotations
@@ -74,11 +77,12 @@ def ecarts_normalises(Lab: np.ndarray, groupes: np.ndarray, garde: np.ndarray, e
     return d, stats
 
 
-def arbitre_central(candidats: pd.DataFrame, r) -> set:
+def arbitre_central(candidats: pd.DataFrame, r, couleur_assistants: np.ndarray | None = None) -> set:
     """Trajectoires de l'arbitre central parmi les cas à part restés sur le terrain.
 
-    Il n'y a qu'un arbitre central : on part du cas le plus éloigné des deux équipes, puis on
-    ajoute, du plus éloigné au plus proche, les morceaux de même couleur qui ne chevauchent
+    Il n'y a qu'un arbitre central, habillé comme ses assistants : si l'on connaît leur couleur, on part
+    du cas le plus proche d'elle (à moins de `arbitre_couleur_assistants`), sinon du cas le plus éloigné
+    des deux équipes. Puis on ajoute, du plus éloigné au plus proche, les morceaux de même couleur qui ne chevauchent
     pas dans le temps ceux déjà retenus (au plus `arbitre_chevauchement_max_images` images).
     `candidats` : colonnes L, a, b, distance, debut, fin.
     """
@@ -86,9 +90,13 @@ def arbitre_central(candidats: pd.DataFrame, r) -> set:
         return set()
     ordre = candidats.sort_values("distance", ascending=False)
     graine = ordre.index[0]
+    if couleur_assistants is not None:
+        ecart = np.linalg.norm(candidats[["L", "a", "b"]].to_numpy(float) - couleur_assistants, axis=1)
+        if ecart.min() < r.arbitre_couleur_assistants:
+            graine = candidats.index[ecart.argmin()]
     couleur = candidats.loc[graine, ["L", "a", "b"]].to_numpy(float)
     retenus = [graine]
-    for tid, p in ordre.iloc[1:].iterrows():
+    for tid, p in ordre.drop(index=graine).iterrows():
         if np.linalg.norm(p[["L", "a", "b"]].to_numpy(float) - couleur) >= r.arbitre_meme_couleur:
             continue
         chevauche = any(
@@ -132,8 +140,22 @@ def stats_par_image(
     return resultat
 
 
+def hors_jeu_immobiles(joueurs: pd.DataFrame, longueur: float, largeur: float, r) -> list:
+    """Trajectoires longues, immobiles (zone de moins de `hors_jeu_etendue_m`) et collées à une ligne ou au-delà.
+
+    Un joueur qui lance une touche reste quelques secondes sur la ligne : la durée minimale
+    (`hors_jeu_duree_min_images`) est bien plus longue.
+    """
+    marge = r.hors_jeu_marge_ligne_m
+    sur_ligne = (
+        (joueurs.Y < marge) | (joueurs.Y > largeur - marge) | (joueurs.X < marge) | (joueurs.X > longueur - marge)
+    )
+    immobile = (joueurs.etendue_X <= r.hors_jeu_etendue_m) & (joueurs.etendue_Y <= r.hors_jeu_etendue_m)
+    return list(joueurs.index[sur_ligne & immobile & (joueurs.n >= r.hors_jeu_duree_min_images)])
+
+
 def classer(couleurs: pd.DataFrame, pred: pd.DataFrame, cfg: Config) -> pd.DataFrame:
-    """Équipe (A, B, arbitre) et rôle (joueur, gardien, arbitre, arbitre_assistant) de chaque trajectoire.
+    """Équipe (A, B, arbitre) et rôle (joueur, gardien, arbitre, arbitre_assistant, hors_jeu) de chaque trajectoire.
 
     `couleurs` : frame, track_id, L, a, b ; `pred` : trajectoires avec X_m, Y_m.
     Renvoie un tableau indexé par track_id. `attrs["stats"]` : couleur de chaque équipe.
@@ -145,7 +167,11 @@ def classer(couleurs: pd.DataFrame, pred: pd.DataFrame, cfg: Config) -> pd.DataF
         X=("X_m", "median"), Y=("Y_m", "median"), Y_min=("Y_m", "min"), Y_max=("Y_m", "max"), n=("frame", "size"),
         debut=("frame", "min"), fin=("frame", "max"),
     )  # fmt: skip
-    pistes = pistes.join(pos)
+    etendue = pred.groupby("track_id").agg(
+        etendue_X=("X_m", lambda v: v.quantile(0.95) - v.quantile(0.05)),
+        etendue_Y=("Y_m", lambda v: v.quantile(0.95) - v.quantile(0.05)),
+    )
+    pistes = pistes.join(pos).join(etendue)
 
     # 1. Premier tri.
     X = espace(pistes, r.poids_luminosite)
@@ -195,7 +221,10 @@ def classer(couleurs: pd.DataFrame, pred: pd.DataFrame, cfg: Config) -> pd.DataF
         tid for tid, p in autres.iterrows()
         if tid not in gardiens and (p.Y_min > largeur - r.assistant_couloir_m or p.Y_max < r.assistant_couloir_m)
     }  # fmt: skip
-    arbitres = arbitre_central(autres.drop(index=[*gardiens, *assistants]), r)
+    couleur_assistants = None
+    if assistants:
+        couleur_assistants = pistes.loc[sorted(assistants), ["L", "a", "b"]].median().to_numpy(float)
+    arbitres = arbitre_central(autres.drop(index=[*gardiens, *assistants]), r, couleur_assistants)
 
     for tid in autres.index:
         if tid in gardiens:
@@ -206,6 +235,8 @@ def classer(couleurs: pd.DataFrame, pred: pd.DataFrame, cfg: Config) -> pd.DataF
             pistes.loc[tid, ["role", "equipe"]] = ["arbitre", "arbitre"]
         else:  # joueur au soleil ou à l'ombre : équipe la plus proche
             pistes.loc[tid, ["role", "equipe"]] = ["joueur", nom[int(pistes.groupe[tid])]]
+    hors_jeu = hors_jeu_immobiles(pistes[pistes.role == "joueur"], longueur, largeur, r)
+    pistes.loc[hors_jeu, ["role", "equipe"]] = ["hors_jeu", "hors_jeu"]
     par_equipe = {nom[i]: stats[i] for i in nom}
     pistes.attrs["stats"] = stats_par_image(couleurs, pistes, par_equipe, ecart_min, r.ecart_couleur)
     return pistes
