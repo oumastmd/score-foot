@@ -110,6 +110,13 @@ class Evaluation:
 
 
 @dataclass(frozen=True)
+class Clips:
+    avant_s: float
+    apres_s: float
+    ecart_fusion_s: float
+
+
+@dataclass(frozen=True)
 class Config:
     terrain: Terrain
     detection: Detection
@@ -117,6 +124,7 @@ class Config:
     equipes: Equipes
     correction: Correction
     evaluation: Evaluation
+    clips: Clips
 
     def en_dict(self) -> dict:
         return asdict(self)
@@ -152,5 +160,6 @@ def charger_config(chemin: str | Path | None = None, modifications: dict | None 
         "equipes": Equipes,
         "correction": Correction,
         "evaluation": Evaluation,
+        "clips": Clips,
     }
     return Config(**{nom: _section(classes[nom], brut.get(nom, {}), nom) for nom in classes})

@@ -87,3 +87,8 @@ vitesse_fenetre_s = 0.5          # vitesse mesurée sur 0,5 s de positions liss�
 
 [evaluation]
 seuil_iou = 0.5
+
+[clips]
+avant_s = 2.5                    # le clip commence 2,5 s avant l'action (A1 : de 2 à 3 s)
+apres_s = 2.5                    # et finit 2,5 s après
+ecart_fusion_s = 1.0             # deux clips d'un même joueur séparés de moins d'1 s n'en font qu'un

@@ -27,9 +27,9 @@ Pas de site web, pas de compte, pas de paiement : la version 1 sert à prouver q
 
 | # | Fonctionnalité | Sortie | État |
 |---|---|---|---|
-| A1 | Découpe des actions : de 2 à 3 s avant la réception jusqu'à la passe, au tir ou à la perte, plus 2 à 3 s | liste des actions (joueur, début, fin, type) | ❌ À faire (dépend de S6) |
-| A2 | Montage d'une vidéo par joueur (ffmpeg) | un `.mp4` par identifiant de joueur | ❌ À faire |
-| A3 | Correction manuelle simple : fusionner deux identifiants qui sont le même joueur, donner un nom | fichier de correspondance | ❌ À faire |
+| A1 | Découpe des actions : de 2 à 3 s avant la réception jusqu'à la passe, au tir ou à la perte, plus 2 à 3 s | liste des actions (joueur, début, fin, type) | ⚠️ Fenêtres et fusion faites ([clips/montage.py](../src/scorefoot/clips/montage.py), 2,5 s avant et après) à partir d'une liste d'actions ; **source provisoire** = actions annotées de SoccerTrack v2. Les actions détectées dépendent de S5 et S6 |
+| A2 | Montage d'une vidéo par joueur (ffmpeg) | un `.mp4` par identifiant de joueur | ⚠️ `scorefoot clips` ([clips/produire.py](../src/scorefoot/clips/produire.py)) : 16 actions → 10 montages en 7 s sur 117093. **Reste** : le panorama 4096 px montre 22 joueurs minuscules, il faut surligner ou recadrer sur le joueur |
+| A3 | Correction manuelle simple : fusionner deux identifiants qui sont le même joueur, donner un nom | fichier de correspondance | ✅ [clips/correspondance.py](../src/scorefoot/clips/correspondance.py) : JSON `{"fusions": [[3, 17]], "noms": {"3": "Ali"}}`, testé |
 
 ## Module B : analyse tactique
 
@@ -49,7 +49,7 @@ Mesurés sur les extraits de validation SoccerTrack v2 (voir [07-analyse-video-t
 - équipes, gardiens et arbitres corrects sur **tous** les extraits de validation ;
 - IDF1 du suivi corrigé d'au moins **0,90** sur chaque extrait ;
 - ballon localisé sur au moins **80 %** des images où il est en jeu ;
-- clips : au moins **80 %** des actions des annotations `bas/` retrouvées avec le bon joueur ;
+- clips : au moins **80 %** des actions des annotations `bas/` retrouvées avec le bon joueur (mesure : `scripts/critere_a.py`, **79,2 % le 7 déc. 2026** sur 9 extraits, 83,2 % à ±0,5 s ; échecs sur 118575, 118576:0 et 128058:120, les mêmes extraits que l'IDF1 bas) ;
 - un match complet de 45 minutes traité sans intervention, en moins de 3 heures sur le Mac.
 
 ## Ordre de travail

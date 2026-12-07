@@ -57,6 +57,13 @@ def construire_parseur() -> argparse.ArgumentParser:
     p = sous.add_parser("pipeline", help="suivi, équipes et correction à la suite")
     _video_dossier(p), _suivi(p), _evaluation(p), _commun(p)
 
+    p = sous.add_parser("clips", help="un montage par joueur à partir d'un fichier d'actions")
+    p.add_argument("--video", required=True)
+    p.add_argument("--actions", required=True, help="JSON : liste de {joueur, image, type}")
+    p.add_argument("--sortie", required=True, help="dossier des montages")
+    p.add_argument("--correspondance", help="JSON : fusions d'identifiants et noms des joueurs")
+    p.add_argument("--config", help="fichier de configuration TOML (par défaut configs/defaut.toml)")
+
     p = sous.add_parser("regression", help="test de non-régression")
     p.add_argument("extraits", nargs="*", help="extraits sequence:debut (par défaut : les 5 de référence)")
     p.add_argument("--complet", action="store_true", help="relance aussi la détection (lent)")
@@ -111,6 +118,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if donnees.executer(args.verifier) else 0
 
     cfg = charger_config(args.config)
+    if args.commande == "clips":
+        from scorefoot.clips.produire import lire_actions, produire
+
+        produire(args.video, lire_actions(args.actions), args.sortie, cfg, args.correspondance)
+        return 0
     if args.commande == "regression":
         from scorefoot import regression
 

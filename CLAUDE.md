@@ -33,8 +33,8 @@ Ce fichier est lu automatiquement par Claude Code au début de chaque conversati
 | [docs/12-controle-qualite-yolo.md](docs/12-controle-qualite-yolo.md) | **Règles d'usage de YOLO** : outil interne de contrôle qualité, jamais dans le produit ni dans les données |
 | [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) | Analyse de la vidéo SoccerTrack v2, premier test YOLO, plan d'analyse |
 | [configs/defaut.toml](configs/defaut.toml) | **Tous les seuils** du pipeline, avec unité et justification. Aucun nombre magique dans le code |
-| [src/scorefoot/](src/scorefoot/) | Le paquet : `geometrie`, `detection`, `suivi`, `equipes`, `evaluation`, `etapes`, `visu`, `config`, `schemas`, `manifest`, `regression`, `donnees`, `cli` |
-| [src/scorefoot/cli.py](src/scorefoot/cli.py) | Commande unique `scorefoot` : `suivi`, `equipes`, `correction`, `pipeline`, `regression`, `campagne`, `telecharger` |
+| [src/scorefoot/](src/scorefoot/) | Le paquet : `geometrie`, `detection`, `suivi`, `equipes`, `evaluation`, `etapes`, `visu`, `config`, `schemas`, `manifest`, `regression`, `donnees`, `actions` (actions annotées alignées sur nos clips), `clips` (module A : fenêtres, montage ffmpeg, correspondance), `cli` |
+| [src/scorefoot/cli.py](src/scorefoot/cli.py) | Commande unique `scorefoot` : `suivi`, `equipes`, `correction`, `pipeline`, `clips`, `regression`, `campagne`, `telecharger` |
 | [tests/regression/](tests/regression/) | Données de test (`donnees.json`, empreintes) et **référence de non-régression** (`reference.json`) |
 | [docs/13-kaggle.md](docs/13-kaggle.md) | **Campagnes sur Kaggle ou en local** : commandes, notebooks, GPU, étapes à faire une fois |
 | [src/scorefoot/campagne/](src/scorefoot/campagne/) | Campagnes : étapes communes, exécuteur identique sur le Mac et sur Kaggle, lanceurs `local` et `kaggle` |
