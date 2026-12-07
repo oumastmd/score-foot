@@ -17,33 +17,27 @@ Les résultats arrivent dans `data/campagnes/<date>-<local|kaggle>[-rapide]/` : 
 
 ## Ce qui se passe sur Kaggle
 
-Trois éléments privés, à créer une fois :
+**Méthode standard du projet (décision du 5 décembre 2026, à garder)** : tout passe par l'outil `kaggle` en ligne de commande, et **Kaggle n'accède jamais à GitHub** : le Mac envoie le code dans un dataset privé. Aucun jeton GitHub ni secret Kaggle n'est nécessaire ; ne pas réintroduire de clonage.
 
-| Élément | Modèle versionné | Rôle |
+| Élément privé | Modèle versionné | Rôle |
 |---|---|---|
-| Notebook `score-foot-donnees` (sans GPU) | [kaggle/donnees.py](../kaggle/donnees.py) | Clone le dépôt, télécharge les vidéos et annotations publiques de SoccerTrack v2 (CC BY 4.0, 1,2 Go) depuis Hugging Face en vérifiant leurs empreintes. Sa sortie sert d'entrée aux campagnes : les vidéos ne passent jamais par le Mac. |
-| Dataset `score-foot-points-cles` | (envoyé par `scorefoot campagne preparer`) | Les 4 fichiers de calibration à accès restreint, envoyés depuis le Mac (Kaggle n'a pas de compte Hugging Face). |
-| Notebook `score-foot-campagne-gpu` (GPU T4) | [kaggle/campagne.py](../kaggle/campagne.py) | Clone le dépôt **au commit exact** du Mac, installe [kaggle/requirements-kaggle.txt](../kaggle/requirements-kaggle.txt) (mêmes versions que [pyproject.toml](../pyproject.toml), vérifié par un test) et le paquet, branche les données, lance l'exécuteur, écrit les résultats dans `/kaggle/working/resultats/`. |
+| Dataset `score-foot-code` | (envoyé à chaque lancement) | Le code. `code/SOURCE.json` dit d'où il vient : dépôt, commit, arbre propre ou non. |
+| Dataset `score-foot-points-cles` | (envoyé par `scorefoot campagne preparer`) | Les fichiers de calibration à accès restreint (Kaggle n'a pas de compte Hugging Face). |
+| Notebook `score-foot-donnees` (sans GPU) | [kaggle/donnees.py](../kaggle/donnees.py) | Télécharge les vidéos et annotations publiques de SoccerTrack v2 (CC BY 4.0) depuis Hugging Face en vérifiant leurs empreintes. Sa sortie sert d'entrée aux campagnes : les vidéos ne passent jamais par le Mac. |
+| Notebook `score-foot-campagne-gpu` (GPU T4 x2) | [kaggle/campagne.py](../kaggle/campagne.py) | Copie le code, installe [kaggle/requirements-kaggle.txt](../kaggle/requirements-kaggle.txt) (mêmes versions que [pyproject.toml](../pyproject.toml), vérifié par un test) et le paquet, branche les données, lance l'exécuteur, écrit les résultats dans `/kaggle/working/resultats/`. |
 
-`scorefoot campagne --ou kaggle` remplit le bloc `PARAMÈTRES` du modèle (dépôt, commit, étapes, mode rapide, source du code), puis enregistre et lance le notebook par le **serveur MCP de Kaggle** (outil `save_notebook`, même jeton que l'outil `kaggle`). Constaté le 5 décembre 2026 : un notebook lancé par `kaggle kernels push` ne peut pas lire les secrets (`ConnectionError` vers le service des secrets), un notebook lancé par le MCP ou par l'interface le peut. L'outil `kaggle` sert au reste : datasets, état, sorties. Les modèles peuvent aussi être collés tels quels dans un notebook créé à la main dans l'interface Kaggle.
+**Source du code.** Par défaut (`--source github`), le lanceur envoie un `git archive` du commit courant : il refuse de partir si des fichiers sont modifiés ou si le commit n'est pas poussé sur GitHub. La campagne correspond donc exactement à un commit du dépôt. `--source dataset` envoie la copie de travail telle quelle (essais avant commit) ; `SOURCE.json` le signale (`arbre_propre: false`).
 
-**Source du code.** Par défaut (`--source github`), le lanceur refuse de partir si des fichiers sont modifiés ou si le commit n'est pas poussé : le notebook exécuterait sinon un autre code que celui du Mac. `--source dataset` envoie à la place le code local tel quel dans le dataset privé `score-foot-code` (utile pour tester avant de commiter).
+**GPU.** Le seul GPU de Kaggle est le T4 x2 (`--accelerateur NvidiaTeslaT4`, par défaut). Le P100 est retiré : demandé, il tourne sur T4. Le TPU (`TpuV5E8`) ne sert pas à ce projet : RF-DETR, YOLO et les trackers sont écrits en PyTorch pour CUDA. Kaggle accepte **2 sessions GPU à la fois** au plus, et une session peut rester en file d'attente quand les T4 sont saturés.
+
+**Pourquoi pas le serveur MCP ni les secrets (constaté le 5 décembre 2026).** Un notebook lancé par `kaggle kernels push` ne peut pas lire les secrets Kaggle (`ConnectionError`) ; un notebook lancé par le serveur MCP les lit, mais ses données d'entrée ne sont pas attachées. Envoyer le code en dataset évite les deux problèmes.
 
 ## À faire une fois par l'utilisateur
 
-Ni Claude ni le dépôt ne voient jamais ces jetons.
+1. **Préparer Kaggle** (après commit et push) : `.venv/bin/scorefoot campagne preparer --ou kaggle`. À refaire quand les données de test changent.
+2. Après un redémarrage du Mac : `launchctl setenv KAGGLE_API_TOKEN "$(cat ~/.kaggle/access_token)"` (et `GITHUB_MCP_TOKEN` ci-dessous), puis rouvrir Claude.
 
-1. **Jeton GitHub pour Kaggle, en lecture seule.** Page : https://github.com/settings/personal-access-tokens/new
-   - *Resource owner* : ton compte (`oumastmd`).
-   - *Repository access* : **Only select repositories**, puis `oumastmd/score-foot`.
-   - *Permissions > Repository permissions* : **Contents : Read-only** (*Metadata : Read-only* s'ajoute seul). Rien d'autre.
-   - Si le clonage échoue avec `403` (« Write access to repository not granted »), le jeton n'a pas accès au dépôt : ouvrir le jeton sur https://github.com/settings/personal-access-tokens, *Edit*, corriger *Repository access* et *Contents*. La valeur du jeton ne change pas : le secret Kaggle reste bon.
-2. **Secret Kaggle.** Dans l'éditeur d'un notebook Kaggle : *Add-ons > Secrets > Add Secret*, label `GITHUB_TOKEN`, valeur le jeton de l'étape 1. Le secret appartient au compte.
-3. **Attacher le secret** à chaque notebook (une fois par notebook, conservé ensuite) : dans l'éditeur du notebook, *Add-ons > Secrets*, cocher `GITHUB_TOKEN`, puis *Save Version*. Notebooks : `score-foot-donnees` et `score-foot-campagne-gpu` (ce dernier existe après le premier `scorefoot campagne --ou kaggle`).
-4. **Préparer Kaggle** (après commit et push) : `.venv/bin/scorefoot campagne preparer --ou kaggle`.
-5. Après un redémarrage du Mac : `launchctl setenv KAGGLE_API_TOKEN "$(cat ~/.kaggle/access_token)"` (et `GITHUB_MCP_TOKEN` ci-dessous), puis rouvrir Claude.
-
-À refaire seulement quand le jeton GitHub expire (étapes 1 et 2) ou quand les données de test changent (étape 4).
+Le jeton GitHub et le secret Kaggle `GITHUB_TOKEN` créés le 5 décembre 2026 ne servent plus : on peut les supprimer (GitHub : https://github.com/settings/personal-access-tokens ; Kaggle : *Add-ons > Secrets* dans un notebook).
 
 ## Serveur MCP GitHub (pour Claude)
 
@@ -63,6 +57,6 @@ Il permet à Claude de lire le dépôt privé, les commits et les Actions depuis
 ## Règles
 
 - Uniquement des **données publiques de test** (SoccerTrack v2, CC BY 4.0) : jamais de vidéo de client sur Kaggle ni sur aucun service tiers non européen.
-- Le jeton GitHub est lu par `kaggle_secrets` à l'exécution, utilisé une fois pour cloner, puis retiré de l'adresse du dépôt cloné ; un message d'erreur de clonage est expurgé. Un test vérifie qu'aucun jeton n'est écrit dans les notebooks générés.
+- Aucun jeton dans les fichiers envoyés : le jeton Kaggle reste dans `~/.kaggle/access_token` ; un test vérifie que les notebooks n'utilisent ni secret ni accès GitHub.
 - Résultats légers seulement dans `/kaggle/working/resultats/` : pas de vidéo, pas de poids de modèle (le dépôt est copié dans `/tmp/score-foot`, hors de la sortie).
 - Les notebooks et datasets restent **privés**.

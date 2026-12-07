@@ -6,6 +6,9 @@ import pytest
 
 from scorefoot.campagne import etapes, kaggle
 
+# Ces tests lisent le dépôt git : absent sur Kaggle, où le code arrive sans .git.
+SANS_GIT = pytest.mark.skipif(not (kaggle.RACINE / ".git").exists(), reason="pas de dépôt git (Kaggle)")
+
 
 def test_selection_ordre_logique_et_nom_inconnu():
     assert [e.nom for e in etapes.selection(["qualite", "tests"])] == ["tests", "qualite"]
@@ -29,22 +32,19 @@ def _parametres(code: str) -> dict:
 
 
 def test_notebook_campagne_rempli_et_valide():
-    code = kaggle.generer_campagne(["banc", "trackers"], True, "github", "abc1234")
+    code = kaggle.generer_campagne(["banc", "trackers"], True)
     ast.parse(code)  # Python valide
-    assert _parametres(code) == {"DEPOT": kaggle.DEPOT, "REFERENCE": "abc1234", "ETAPES": ["banc", "trackers"],
-                                 "RAPIDE": True, "SOURCE_CODE": "github"}  # fmt: skip
-    assert _parametres(kaggle.generer_campagne(None, False, "dataset", "dataset"))["ETAPES"] == []
-    with pytest.raises(ValueError, match="Source inconnue"):
-        kaggle.generer_campagne(None, False, "ftp", "main")
+    assert _parametres(code) == {"ETAPES": ["banc", "trackers"], "RAPIDE": True}
+    assert _parametres(kaggle.generer_campagne(None, False))["ETAPES"] == []
+    ast.parse(kaggle.generer_donnees())
 
 
-def test_notebooks_sans_jeton_ecrit():
-    """Le jeton GitHub est lu dans les secrets Kaggle à l'exécution, jamais écrit dans le notebook."""
-    for code in (kaggle.generer_campagne(None, False, "github", "main"), kaggle.generer_donnees("main")):
-        assert 'get_secret("GITHUB_TOKEN")' in code
+def test_notebooks_sans_jeton_ni_acces_github():
+    """Kaggle n'accède jamais à GitHub : ni clonage, ni secret, ni jeton dans les notebooks."""
+    for code in (kaggle.generer_campagne(None, False), kaggle.generer_donnees()):
+        assert "git clone" not in code and '"clone"' not in code
+        assert "get_secret" not in code and "GITHUB_TOKEN" not in code
         assert "ghp_" not in code and "github_pat_" not in code
-        assert "set-url" in code  # l'URL avec jeton est retirée du dépôt cloné
-        assert kaggle.DEPOT in code and "@github.com" not in code
 
 
 def test_remplir_refuse_un_parametre_absent():
@@ -72,31 +72,37 @@ def test_source_github_refuse_un_arbre_modifie(monkeypatch):
         kaggle.commit_publie()
 
 
-def test_dataset_de_code_contient_le_necessaire(tmp_path, monkeypatch):
+@SANS_GIT
+def test_dataset_de_code_copie_de_travail(tmp_path, monkeypatch):
     monkeypatch.setattr(kaggle, "PREPARATION", tmp_path)
-    dossier = kaggle.preparer_code("utilisateur")
+    dossier, origine = kaggle.preparer_code("utilisateur", "dataset")
     for nom in ["src/scorefoot/campagne/executeur.py", "kaggle/campagne.py", "kaggle/requirements-kaggle.txt",
-                "pyproject.toml", "configs/defaut.toml"]:  # fmt: skip
+                "pyproject.toml", "configs/defaut.toml", "SOURCE.json"]:  # fmt: skip
         assert (dossier / "code" / nom).exists(), nom
     assert not list(dossier.rglob("__pycache__"))
+    assert len(origine["commit"]) == 40 and origine["depot"] == kaggle.DEPOT
 
 
-def test_reponse_mcp_en_flux_sse():
-    texte = 'event: message\ndata: {"result":{"content":[{"type":"text","text":"{\\"version_number\\": 6}"}]},"id":1}\n'
-    assert kaggle.lire_reponse_mcp(texte, "save_notebook") == {"version_number": 6}
-    erreur = 'data: {"result":{"isError":true,"content":[{"type":"text","text":"refusé"}]},"id":1}\n'
-    with pytest.raises(RuntimeError, match="refusé"):
-        kaggle.lire_reponse_mcp(erreur, "save_notebook")
-    with pytest.raises(RuntimeError, match="inconnu"):
-        kaggle.lire_reponse_mcp('{"error":{"message":"outil inconnu"},"id":1}', "x")
+@SANS_GIT
+def test_dataset_de_code_git_archive_du_commit(tmp_path, monkeypatch):
+    """Source « github » : exactement les fichiers du commit (rien de non suivi), commit noté dans SOURCE.json."""
+    monkeypatch.setattr(kaggle, "PREPARATION", tmp_path)
+    commit = kaggle.git("rev-parse", "HEAD").strip()
+    monkeypatch.setattr(kaggle, "commit_publie", lambda: commit)
+    dossier, origine = kaggle.preparer_code("utilisateur", "github")
+    assert origine == {"depot": kaggle.DEPOT, "commit": commit, "arbre_propre": True}
+    assert (dossier / "code/src/scorefoot/campagne/executeur.py").exists()
+    suivis = set(kaggle.git("ls-tree", "-r", "--name-only", commit, "src").split())
+    copies = {str(p.relative_to(dossier / "code")) for p in (dossier / "code/src").rglob("*") if p.is_file()}
+    assert copies == suivis
+    with pytest.raises(ValueError, match="Source inconnue"):
+        kaggle.preparer_code("utilisateur", "ftp")
 
 
-def test_requete_notebook_privee_et_lancee():
-    """Save & Run All, privé, sources complètes : sans ce type d'exécution, pas de secrets."""
-    r = kaggle.requete_notebook("u/score-foot-campagne-gpu", "print(1)", True, ["u/score-foot-points-cles"],
-                                ["u/score-foot-donnees"])  # fmt: skip
-    assert r["kernelExecutionType"] == "SaveAndRunAll" and r["isPrivate"] and r["enableGpu"]
-    assert r["datasetDataSources"] == ["u/score-foot-points-cles"]
-    assert r["kernelDataSources"] == r["kernelDataSourcesSetter"] == ["u/score-foot-donnees"]
-    assert r["datasetDataSourcesSetter"] == ["u/score-foot-points-cles"]  # sans « Setter », rien n'est attaché
-    assert r["newTitle"] == "score-foot-campagne-gpu"
+def test_metadonnees_noyau_gpu_et_sources():
+    m = kaggle.metadonnees_noyau("u/score-foot-campagne-gpu", True, ["u/score-foot-points-cles", "u/score-foot-code"],
+                                 ["u/score-foot-donnees"], "NvidiaTeslaT4")  # fmt: skip
+    assert m["is_private"] and m["enable_gpu"] and m["machine_shape"] == "NvidiaTeslaT4"
+    assert m["dataset_sources"] == ["u/score-foot-points-cles", "u/score-foot-code"]
+    assert m["kernel_sources"] == ["u/score-foot-donnees"] and m["code_file"] == "lancer.py"
+    assert "machine_shape" not in kaggle.metadonnees_noyau("u/x", False, [], [], "NvidiaTeslaT4")

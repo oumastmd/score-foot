@@ -72,7 +72,9 @@ def construire_parseur() -> argparse.ArgumentParser:
     p.add_argument("--attendre", action="store_true", help="Kaggle : attendre la fin puis récupérer les résultats")
     p.add_argument("--peripherique", default="mps", help="local : mps, cpu ou cuda")
     p.add_argument("--source", choices=["github", "dataset"], default="github",
-                   help="Kaggle : code cloné de GitHub au commit poussé (défaut) ou code local envoyé")  # fmt: skip
+                   help="Kaggle : code du commit poussé, par git archive (défaut), ou copie de travail")  # fmt: skip
+    p.add_argument("--accelerateur", default="NvidiaTeslaT4",
+                   help="Kaggle : machine_shape (NvidiaTeslaT4 = GPU T4 x2, le seul GPU de Kaggle)")  # fmt: skip
 
     p = sous.add_parser("telecharger", help="télécharge et vérifie les données de test")
     p.add_argument("--verifier", action="store_true", help="vérifie sans télécharger")
@@ -93,11 +95,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.action == "recuperer":
             kaggle.recuperer()
         elif args.action == "preparer":
-            kaggle.preparer()
+            kaggle.preparer(args.source)
         elif args.ou == "local":
             local.lancer(args.etapes, args.rapide, args.peripherique)
         else:
-            kaggle.lancer(args.etapes, args.rapide, args.source)
+            kaggle.lancer(args.etapes, args.rapide, args.source, args.accelerateur)
             if args.attendre:
                 print(kaggle.attendre())
                 kaggle.recuperer()

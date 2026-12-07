@@ -1,26 +1,23 @@
 # ruff: noqa: E402  (bloc PARAMÈTRES en tête, rempli par scorefoot.campagne.kaggle)
 """Notebook Kaggle « score-foot-campagne-gpu » : exécute une campagne score-foot sur GPU.
 
-Modèle versionné. `scorefoot campagne --ou kaggle` remplit les PARAMÈTRES et le lance ; on peut aussi
-le coller tel quel dans un notebook Kaggle et le lancer à la main.
+Modèle versionné. `scorefoot campagne --ou kaggle` remplit les PARAMÈTRES et le lance avec l'outil
+`kaggle` ; on peut aussi le coller tel quel dans un notebook Kaggle qui a les mêmes entrées.
 
-1. récupère le code : clone du dépôt GitHub au commit demandé (dépôt privé : secret Kaggle
-   GITHUB_TOKEN, jamais affiché), ou copie depuis un dataset de code (SOURCE_CODE = "dataset") ;
+1. copie le code du dataset privé « score-foot-code » (envoyé du Mac : `git archive` d'un commit
+   poussé, décrit dans code/SOURCE.json) ; Kaggle n'accède jamais à GitHub ;
 2. installe les dépendances (kaggle/requirements-kaggle.txt) et le paquet scorefoot ;
 3. branche les données : sortie du notebook « score-foot-donnees » (vidéos, annotations) et
    dataset « score-foot-points-cles » (calibration) ;
 4. lance l'exécuteur commun (le même qu'en local) sur le GPU ;
 5. écrit les résultats légers dans /kaggle/working/resultats/ (métriques, rapports, logs, planches).
 
-Prérequis (une fois) : docs/13-kaggle.md.
+Procédure : docs/13-kaggle.md.
 """
 
 # --- PARAMÈTRES ---
-DEPOT = "https://github.com/oumastmd/score-foot.git"
-REFERENCE = "main"  # branche, tag ou commit
 ETAPES = []  # vide : toutes (tests, donnees, reference, banc, trackers, qualite)
 RAPIDE = False  # True : vérification courte (1 extrait, peu d'images)
-SOURCE_CODE = "github"  # "github" (clone) ou "dataset" (code envoyé depuis le Mac, non commité)
 # --- FIN DES PARAMÈTRES ---
 
 import glob
@@ -35,39 +32,16 @@ RACINE = "/tmp/score-foot"
 RESULTATS = "/kaggle/working/resultats"
 
 
-def jeton_github():
-    """Secret Kaggle GITHUB_TOKEN (None s'il n'est pas attaché au notebook)."""
-    try:
-        from kaggle_secrets import UserSecretsClient
-
-        return UserSecretsClient().get_secret("GITHUB_TOKEN")
-    except Exception:
-        return None
-
-
-def cloner():
-    jeton = jeton_github()
-    url = DEPOT.replace("https://", "https://x-access-token:%s@" % jeton) if jeton else DEPOT
-    r = subprocess.run(["git", "clone", "--quiet", url, RACINE], capture_output=True, text=True)
-    if r.returncode != 0:
-        if not jeton:
-            raise SystemExit(
-                "Clonage impossible : secret GITHUB_TOKEN non disponible pour ce notebook "
-                "(Add-ons > Secrets), voir docs/13-kaggle.md."
-            )
-        raise SystemExit(
-            "Clonage refusé par GitHub avec le jeton (%s) : vérifier sa portée et ses droits "
-            "(Contents : Read-only sur le dépôt)." % r.stderr.replace(jeton, "***").strip()[-300:]
-        )
-    subprocess.run(["git", "-C", RACINE, "remote", "set-url", "origin", DEPOT], check=True)  # retire le jeton
-    subprocess.run(["git", "-C", RACINE, "checkout", "--quiet", REFERENCE], check=True)
-    return subprocess.run(["git", "-C", RACINE, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-
-
-def copier_code_dataset():
-    entree = os.path.dirname(glob.glob("/kaggle/input/**/code/pyproject.toml", recursive=True)[0])
-    shutil.copytree(entree, RACINE, dirs_exist_ok=True)
-    return "code du dataset (non commité)"
+def copier_code():
+    """Copie modifiable du code envoyé par le Mac ; renvoie sa provenance (dépôt, commit, arbre propre)."""
+    # Kaggle peut ranger le contenu du dataset à sa racine ou dans code/ : on cherche le dossier du paquet.
+    trouves = [os.path.dirname(p) for p in glob.glob("/kaggle/input/**/pyproject.toml", recursive=True)
+               if os.path.isdir(os.path.join(os.path.dirname(p), "src/scorefoot"))]  # fmt: skip
+    if not trouves:
+        raise SystemExit("Code introuvable dans /kaggle/input (dataset score-foot-code, docs/13-kaggle.md) : %s"
+                         % sorted(glob.glob("/kaggle/input/*/*"))[:20])  # fmt: skip
+    shutil.copytree(trouves[0], RACINE, dirs_exist_ok=True)
+    return json.load(open(os.path.join(RACINE, "SOURCE.json")))
 
 
 def installer():
@@ -83,7 +57,8 @@ def brancher_donnees():
         os.makedirs(os.path.dirname(destination), exist_ok=True)
         if not os.path.exists(destination):
             os.symlink(source, destination)
-    for chemin in glob.glob("/kaggle/input/**/points_cles/*.json", recursive=True):
+    # Kaggle peut aplatir le dataset : les fichiers <séquence>.json sont avec ou sans dossier points_cles/.
+    for chemin in glob.glob("/kaggle/input/*points-cles*/**/[0-9]*.json", recursive=True):
         seq = os.path.basename(chemin)[:-5]
         dossier = os.path.join(RACINE, "data/raw/soccertrack_v2_officiel/raw", seq)
         os.makedirs(dossier, exist_ok=True)
@@ -92,13 +67,13 @@ def brancher_donnees():
 
 def main():
     os.makedirs(RESULTATS, exist_ok=True)
-    commit = cloner() if SOURCE_CODE == "github" else copier_code_dataset()
-    json.dump({"depot": DEPOT, "reference": REFERENCE, "commit": commit, "etapes": ETAPES, "rapide": RAPIDE,
-               "date": datetime.now().isoformat(timespec="seconds")},
-              open(os.path.join(RESULTATS, "source.json"), "w"), indent=2)  # fmt: skip
+    source = copier_code() | {"etapes": ETAPES, "rapide": RAPIDE, "date": datetime.now().isoformat(timespec="seconds")}
+    json.dump(source, open(os.path.join(RESULTATS, "source.json"), "w"), indent=2)
+    print("Code : commit %s (arbre propre : %s)" % (source["commit"][:7], source["arbre_propre"]), flush=True)
     installer()
     brancher_donnees()
-    env = dict(os.environ, SCOREFOOT_PERIPHERIQUE="cuda", PYTHONPATH=os.path.join(RACINE, "src"))
+    env = dict(os.environ, SCOREFOOT_PERIPHERIQUE="cuda", SCOREFOOT_PUBLICS_SEULEMENT="1",
+               PYTHONPATH=os.path.join(RACINE, "src"))  # fmt: skip
     if RAPIDE:
         env["SCOREFOOT_EXTRAITS"] = "117093:0"
     commande = [sys.executable, "-m", "scorefoot.campagne.executeur", "--racine", RACINE, "--sortie", RESULTATS]

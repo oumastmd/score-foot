@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 import urllib.error
 import urllib.request
@@ -65,6 +66,7 @@ def executer(verifier_seulement: bool = False, publics_seulement: bool = False) 
     `publics_seulement` ignore les fichiers à accès restreint (notebook Kaggle de données, sans
     compte Hugging Face) : ils sont fournis à part.
     """
+    publics_seulement = publics_seulement or os.environ.get("SCOREFOOT_PUBLICS_SEULEMENT") == "1"  # Kaggle
     erreurs = 0
     for d in json.load(open(LISTE))["fichiers"]:
         if publics_seulement and d["acces"] != "public":

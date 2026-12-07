@@ -130,7 +130,7 @@ Les traitements lourds (non-régression complète, banc des détecteurs, compara
 .venv/bin/scorefoot campagne recuperer                     # résultats dans data/campagnes/
 ```
 
-Sur Kaggle, le notebook clone ce dépôt au commit exact (dépôt privé : secret Kaggle `GITHUB_TOKEN`), installe les mêmes versions et écrit les résultats légers dans `/kaggle/working/`. Mise en place, une fois : [docs/13-kaggle.md](docs/13-kaggle.md).
+Sur Kaggle, le Mac envoie le code du commit exact dans un dataset privé (Kaggle n'accède jamais à GitHub) ; le notebook installe les mêmes versions et écrit les résultats légers dans `/kaggle/working/`. Mise en place : [docs/13-kaggle.md](docs/13-kaggle.md).
 
 ## Tests
 

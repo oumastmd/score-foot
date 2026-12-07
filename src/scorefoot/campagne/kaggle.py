@@ -1,36 +1,35 @@
 """Lanceur Kaggle : lance l'exécuteur commun sur un GPU Kaggle et récupère les résultats.
 
-Trois éléments sur Kaggle, tous privés (procédure complète : docs/13-kaggle.md) :
+Tout passe par l'outil `kaggle` en ligne de commande. Kaggle n'accède jamais à GitHub : le Mac
+envoie le code dans le dataset privé « score-foot-code ». Aucun jeton GitHub n'est nécessaire.
+(Un notebook lancé par `kaggle kernels push` ne peut pas lire les secrets Kaggle, et le serveur
+MCP n'attache pas les données : constaté le 5 décembre 2026.)
+
+Quatre éléments sur Kaggle, tous privés (procédure : docs/13-kaggle.md) :
+- dataset « score-foot-code » : le code, avec code/SOURCE.json (dépôt, commit, arbre propre ou non) ;
+- dataset « score-foot-points-cles » : les fichiers de calibration à accès restreint ;
 - notebook « score-foot-donnees » (modèle kaggle/donnees.py) : télécharge une fois les vidéos et
   annotations publiques ; sa sortie sert d'entrée aux campagnes (les vidéos ne passent pas par le Mac) ;
-- dataset « score-foot-points-cles » : les 4 fichiers de calibration à accès restreint, envoyés du Mac ;
-- notebook « score-foot-campagne-gpu » (modèle kaggle/campagne.py) : récupère le code, installe les
-  dépendances, branche les données et lance l'exécuteur commun.
+- notebook « score-foot-campagne-gpu » (modèle kaggle/campagne.py) : installe les dépendances,
+  branche les données et lance l'exécuteur commun.
 
-Deux sources pour le code de la campagne :
-- « github » (par défaut) : le notebook clone le dépôt au commit courant, avec le secret Kaggle
-  GITHUB_TOKEN. Il faut que le commit soit poussé et l'arbre de travail propre ;
-- « dataset » : le code local (même non commité) est envoyé dans le dataset privé « score-foot-code ».
+Deux sources pour le code :
+- « github » (par défaut) : `git archive` du commit courant, qui doit être poussé sur GitHub, avec un
+  arbre de travail propre : la campagne correspond exactement à un commit du dépôt ;
+- « dataset » : la copie de travail telle quelle, même non commitée (essais).
 
-Les notebooks sont enregistrés et lancés par le serveur MCP de Kaggle (outil save_notebook) : un
-notebook lancé par `kaggle kernels push` ne peut pas lire les secrets Kaggle (ConnectionError vers le
-service des secrets, constaté le 5 décembre 2026), un notebook lancé par le MCP le peut. L'outil `kaggle`
-sert au reste (datasets, état, sorties).
-
-Le jeton Kaggle reste dans ~/.kaggle/access_token et le jeton GitHub dans les secrets Kaggle : aucun
-des deux n'apparaît dans les fichiers envoyés ni dans les messages.
+Le jeton Kaggle reste dans ~/.kaggle/access_token : il n'apparaît dans aucun fichier envoyé.
 """
 
 from __future__ import annotations
 
+import io
 import json
-import os
 import re
 import shutil
 import subprocess
+import tarfile
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 from scorefoot.campagne.local import DOSSIER, identifiant
@@ -38,7 +37,6 @@ from scorefoot.config import RACINE
 from scorefoot.regression import EXTRAITS_REFERENCE, Extrait
 
 KAGGLE = str(RACINE / ".venv/bin/kaggle")
-MCP = "https://www.kaggle.com/mcp"
 MODELES = RACINE / "kaggle"
 PREPARATION = RACINE / "data/kaggle"
 DEPOT = "https://github.com/oumastmd/score-foot.git"
@@ -47,6 +45,7 @@ SLUG_POINTS = "score-foot-points-cles"
 SLUG_DONNEES = "score-foot-donnees"
 SLUG_NOYAU = "score-foot-campagne-gpu"
 SOURCES = ["github", "dataset"]
+ACCELERATEUR = "NvidiaTeslaT4"  # GPU T4 x2, le seul GPU de Kaggle (le P100 est retiré : il tourne sur T4)
 CODE = ["src", "configs", "scripts", "tests", "kaggle", "pyproject.toml"]
 CITATION = """Points clés : SoccerTrack v2, Atom Scott et al., arXiv:2508.01802, \
 https://huggingface.co/datasets/atomscott/soccertrack-v2, licence CC BY 4.0 \
@@ -86,16 +85,12 @@ def remplir(modele: str, parametres: dict) -> str:
     return modele[:debut] + bloc + modele[fin:]
 
 
-def generer_campagne(noms: list[str] | None, rapide: bool, source: str, reference: str) -> str:
-    if source not in SOURCES:
-        raise ValueError("Source inconnue %r (choix : %s)" % (source, ", ".join(SOURCES)))
-    parametres = {"DEPOT": DEPOT, "REFERENCE": reference, "ETAPES": list(noms or []), "RAPIDE": rapide,
-                  "SOURCE_CODE": source}  # fmt: skip
-    return remplir((MODELES / "campagne.py").read_text(), parametres)
+def generer_campagne(noms: list[str] | None, rapide: bool) -> str:
+    return remplir((MODELES / "campagne.py").read_text(), {"ETAPES": list(noms or []), "RAPIDE": rapide})
 
 
-def generer_donnees(reference: str) -> str:
-    return remplir((MODELES / "donnees.py").read_text(), {"DEPOT": DEPOT, "REFERENCE": reference})
+def generer_donnees() -> str:
+    return (MODELES / "donnees.py").read_text()
 
 
 # --- Code : GitHub ou dataset ---
@@ -115,21 +110,35 @@ def commit_publie() -> str:
     return commit
 
 
-def preparer_code(user: str) -> Path:
+def preparer_code(user: str, source: str) -> tuple[Path, dict]:
+    """Dossier du dataset de code : `git archive` du commit poussé, ou copie de travail."""
+    if source not in SOURCES:
+        raise ValueError("Source inconnue %r (choix : %s)" % (source, ", ".join(SOURCES)))
     dossier = PREPARATION / SLUG_CODE
     shutil.rmtree(dossier, ignore_errors=True)
-    ignorer = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")
-    for nom in CODE:
-        source = RACINE / nom
-        if source.is_dir():
-            shutil.copytree(source, dossier / "code" / nom, ignore=ignorer)
-        else:
-            (dossier / "code").mkdir(parents=True, exist_ok=True)
-            shutil.copy(source, dossier / "code" / nom)
+    (dossier / "code").mkdir(parents=True)
+    if source == "github":
+        commit = commit_publie()
+        archive = subprocess.run(["git", "-C", str(RACINE), "archive", "--format=tar", commit, *CODE],
+                                 capture_output=True, check=True).stdout  # fmt: skip
+        with tarfile.open(fileobj=io.BytesIO(archive)) as t:
+            t.extractall(dossier / "code", filter="data")
+        origine = {"depot": DEPOT, "commit": commit, "arbre_propre": True}
+    else:
+        ignorer = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")
+        for nom in CODE:
+            src = RACINE / nom
+            if src.is_dir():
+                shutil.copytree(src, dossier / "code" / nom, ignore=ignorer)
+            else:
+                shutil.copy(src, dossier / "code" / nom)
+        propre = not git("status", "--porcelain").strip()
+        origine = {"depot": DEPOT, "commit": git("rev-parse", "HEAD").strip(), "arbre_propre": propre}
+    json.dump(origine, open(dossier / "code/SOURCE.json", "w"), indent=2)
     meta = {"title": "score-foot code", "id": "%s/%s" % (user, SLUG_CODE), "licenses": [{"name": "other"}],
-            "description": "Code privé du projet score-foot (copie de travail, non publiée)."}  # fmt: skip
+            "description": "Code privé du projet score-foot (non publié)."}  # fmt: skip
     json.dump(meta, open(dossier / "dataset-metadata.json", "w"), indent=2, ensure_ascii=False)
-    return dossier
+    return dossier, origine
 
 
 def preparer_points_cles(user: str) -> Path:
@@ -158,99 +167,59 @@ def envoyer_dataset(dossier: Path, slug: str, user: str) -> None:
         time.sleep(5)
 
 
-def jeton_kaggle() -> str:
-    chemin = Path.home() / ".kaggle/access_token"
-    jeton = os.environ.get("KAGGLE_API_TOKEN") or (chemin.read_text().strip() if chemin.exists() else "")
-    if not jeton:
-        raise RuntimeError("Jeton Kaggle introuvable (~/.kaggle/access_token) : voir CLAUDE.md, section Kaggle.")
-    return jeton
+def metadonnees_noyau(ident: str, gpu: bool, datasets: list[str], noyaux: list[str], accelerateur: str) -> dict:
+    meta = {"id": ident, "title": ident.split("/")[1], "code_file": "lancer.py", "language": "python",
+            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_internet": True,
+            "dataset_sources": datasets, "competition_sources": [], "kernel_sources": noyaux}  # fmt: skip
+    if gpu:
+        meta["machine_shape"] = accelerateur
+    return meta
 
 
-def outil_mcp(nom: str, arguments: dict) -> dict:
-    """Appelle un outil du serveur MCP de Kaggle (JSON-RPC sur HTTP, réponse en flux SSE)."""
-    corps = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": nom, "arguments": arguments}}
-    entetes = {"Authorization": "Bearer " + jeton_kaggle(), "Content-Type": "application/json",
-               "Accept": "application/json, text/event-stream"}  # fmt: skip
-    requete = urllib.request.Request(MCP, json.dumps(corps).encode(), entetes)
-    try:
-        with urllib.request.urlopen(requete, timeout=120) as r:
-            texte = r.read().decode()
-    except urllib.error.HTTPError as e:
-        raise RuntimeError("MCP Kaggle : erreur HTTP %d sur %s" % (e.code, nom)) from None
-    return lire_reponse_mcp(texte, nom)
-
-
-def lire_reponse_mcp(texte: str, nom: str) -> dict:
-    lignes = [ligne[5:].strip() for ligne in texte.splitlines() if ligne.startswith("data:")] or [texte]
-    reponse = json.loads(lignes[-1])
-    if "error" in reponse:
-        raise RuntimeError("MCP Kaggle, %s : %s" % (nom, reponse["error"].get("message", reponse["error"])))
-    resultat = reponse["result"]
-    contenu = "".join(c.get("text", "") for c in resultat.get("content", []))
-    if resultat.get("isError"):
-        raise RuntimeError("MCP Kaggle, %s : %s" % (nom, contenu[:500]))
-    try:
-        return json.loads(contenu)
-    except json.JSONDecodeError:
-        return {"texte": contenu}
-
-
-def requete_notebook(ident: str, code: str, gpu: bool, datasets: list[str], noyaux: list[str]) -> dict:
-    """Requête save_notebook : enregistre le script et le lance (Save & Run All), notebook privé."""
-    return {"slug": ident, "hasSlug": True, "newTitle": ident.split("/")[1], "hasNewTitle": True,
-            "text": code, "hasText": True, "language": "python", "hasLanguage": True,
-            "kernelType": "script", "hasKernelType": True, "isPrivate": True, "hasIsPrivate": True,
-            "enableGpu": gpu, "hasEnableGpu": True, "enableInternet": True, "hasEnableInternet": True,
-            "datasetDataSources": datasets, "kernelDataSources": noyaux,
-            "datasetDataSourcesSetter": datasets, "kernelDataSourcesSetter": noyaux,
-            "kernelExecutionType": "SaveAndRunAll", "hasKernelExecutionType": True}  # fmt: skip
-
-
-def pousser_noyau(user: str, slug: str, code: str, gpu: bool, datasets: list[str], noyaux: list[str]) -> str:
+def pousser_noyau(user: str, slug: str, code: str, gpu: bool, datasets: list[str], noyaux: list[str],
+                  accelerateur: str = ACCELERATEUR) -> str:  # fmt: skip
+    """Enregistre et lance un notebook avec `kaggle kernels push`. Renvoie son identifiant."""
     ident = "%s/%s" % (user, slug)
     dossier = PREPARATION / slug
     shutil.rmtree(dossier, ignore_errors=True)
     dossier.mkdir(parents=True)
-    (dossier / "lancer.py").write_text(code)  # copie locale de ce qui est envoyé
-    requete = requete_notebook(ident, code, gpu, ["%s/%s" % (user, d) for d in datasets],
-                               ["%s/%s" % (user, k) for k in noyaux])  # fmt: skip
-    reponse = outil_mcp("save_notebook", {"request": requete})
-    if reponse.get("error"):
-        raise RuntimeError("Kaggle refuse le notebook %s : %s" % (ident, reponse["error"]))
+    (dossier / "lancer.py").write_text(code)
+    meta = metadonnees_noyau(ident, gpu, ["%s/%s" % (user, d) for d in datasets],
+                             ["%s/%s" % (user, k) for k in noyaux], accelerateur)  # fmt: skip
+    json.dump(meta, open(dossier / "kernel-metadata.json", "w"), indent=2)
+    sortie = kaggle("kernels", "push", "-p", str(dossier))
+    if "error" in sortie.lower():  # l'outil renvoie 0 même quand Kaggle refuse (ex. 2 sessions GPU au plus)
+        raise RuntimeError("Kaggle refuse le notebook %s : %s" % (ident, sortie.strip()[-300:]))
     return ident
 
 
 # --- Actions ---
 
 
-def preparer() -> None:
-    """À faire une fois (puis quand les données de test changent) : points clés et notebook de données."""
+def preparer(source: str = "github") -> None:
+    """À faire une fois (puis quand les données de test changent) : code, points clés, notebook de données."""
     user = utilisateur()
     envoyer_dataset(preparer_points_cles(user), SLUG_POINTS, user)
-    noyau = pousser_noyau(user, SLUG_DONNEES, generer_donnees(commit_publie()), False, [], [])
-    print("Dataset des points clés envoyé ; notebook de données lancé : https://www.kaggle.com/code/%s" % noyau)
-    print("Attacher le secret GITHUB_TOKEN à ce notebook s'il échoue (docs/13-kaggle.md), puis relancer.")
+    envoyer_dataset(preparer_code(user, source)[0], SLUG_CODE, user)
+    noyau = pousser_noyau(user, SLUG_DONNEES, generer_donnees(), False, [SLUG_CODE], [])
+    print("Datasets envoyés ; notebook de données lancé : https://www.kaggle.com/code/%s" % noyau)
 
 
-def lancer(noms: list[str] | None, rapide: bool, source: str = "github") -> str:
-    """Lance le notebook GPU de campagne. Renvoie l'identifiant de la campagne."""
+def lancer(noms: list[str] | None, rapide: bool, source: str = "github", accelerateur: str = ACCELERATEUR) -> str:
+    """Envoie le code et lance le notebook GPU de campagne. Renvoie l'identifiant de la campagne."""
     user = utilisateur()
     if "COMPLETE" not in kaggle("kernels", "status", "%s/%s" % (user, SLUG_DONNEES), verifier=False):
         raise RuntimeError("Le notebook de données n'est pas prêt : `scorefoot campagne preparer --ou kaggle`.")
-    datasets = [SLUG_POINTS]
-    if source == "github":
-        reference = commit_publie()
-    else:
-        reference = "dataset"
-        envoyer_dataset(preparer_code(user), SLUG_CODE, user)
-        datasets.append(SLUG_CODE)
-    noyau = pousser_noyau(user, SLUG_NOYAU, generer_campagne(noms, rapide, source, reference), True, datasets,
-                          [SLUG_DONNEES])  # fmt: skip
+    dossier, origine = preparer_code(user, source)
+    envoyer_dataset(dossier, SLUG_CODE, user)
+    noyau = pousser_noyau(user, SLUG_NOYAU, generer_campagne(noms, rapide), True, [SLUG_POINTS, SLUG_CODE],
+                          [SLUG_DONNEES], accelerateur)  # fmt: skip
     ident = identifiant("kaggle", rapide)
     (DOSSIER / ident).mkdir(parents=True, exist_ok=True)
-    lancement = {"noyau": noyau, "etapes": noms, "rapide": rapide, "source": source, "reference": reference}
+    lancement = {"noyau": noyau, "etapes": noms, "rapide": rapide, "source": source, "accelerateur": accelerateur,
+                 **origine}  # fmt: skip
     json.dump(lancement, open(DOSSIER / ident / "lancement.json", "w"), indent=2, ensure_ascii=False)
-    print("Notebook lancé : https://www.kaggle.com/code/%s" % noyau)
+    print("Notebook lancé : https://www.kaggle.com/code/%s (commit %s)" % (noyau, origine["commit"][:7]))
     print("Campagne : data/campagnes/%s (suivre : scorefoot campagne etat)" % ident)
     return ident
 
