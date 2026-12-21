@@ -4,12 +4,12 @@ Analyse automatique de vidéos de matchs de football filmés en caméra tactique
 
 | | |
 |---|---|
-| Dépôt | [github.com/oumastmd/score-foot](https://github.com/oumastmd/score-foot) (privé), branche `main` |
-| Cloner | `git clone git@github.com:oumastmd/score-foot.git` |
+| Dépôt | [github.com/oumastmd/score-foot](https://github.com/oumastmd/score-foot) (public), branche `main` |
+| Cloner | `git clone https://github.com/oumastmd/score-foot.git` |
 | Version | 0.1.0 (prototype de recherche) |
 | Environnement | Mac Apple Silicon, Python 3.12 |
-| Licence du code | Non définie pour l'instant (dépôt privé) |
-| Mis à jour le | 4 décembre 2026 |
+| Licence du code | **Aucune licence open source n'est accordée pour l'instant** : tous droits réservés, code publié pour consultation et pour documenter la recherche |
+| Mis à jour le | 21 décembre 2026 |
 
 > ⚠️ **Licence d'une dépendance** : la détection utilise encore Ultralytics YOLO11, sous **AGPL-3.0**, incompatible avec un produit commercial fermé. Elle doit être remplacée avant tout usage commercial (phase 3 de la refonte). Voir [docs/09-licences.md](docs/09-licences.md).
 
@@ -21,47 +21,48 @@ Analyse automatique de vidéos de matchs de football filmés en caméra tactique
 
 Fonctionnalités de la version 1 et ordre de travail : [docs/00-version-1.md](docs/00-version-1.md).
 
-## État au 4 décembre 2026
+## État au 21 décembre 2026
 
-Le code **détecte et suit les joueurs** sur un extrait de vidéo, **les range par équipe** (avec gardiens et arbitres) et **corrige le suivi** grâce à la couleur des maillots. Il ne produit **pas encore de clips ni d'analyse tactique** : ballon, possession, actions et montage restent à faire.
+Le code **détecte et suit les joueurs**, **les range par équipe** (avec gardiens et arbitres), **corrige le suivi** grâce à la couleur des maillots, lisse les positions, puis **produit un clip par joueur** (recadré sur le joueur) à partir d'une liste d'actions. **Le ballon n'est pas encore détecté de façon fiable** : les actions viennent donc, pour l'instant, des annotations officielles du jeu de données.
 
 | Étape du pipeline | État |
 |---|---|
-| Calibration du terrain (pixels → mètres) | ⚠️ Avec les points clés **fournis par le dataset** ; calibration automatique à faire |
-| Détection des joueurs et suivi | ✅ YOLO11 par défaut (à remplacer) ou RF-DETR (`moteur = "rfdetr"`), + ByteTrack |
-| Équipes, gardiens, arbitres par la couleur des maillots | ⚠️ Exact sur 1 extrait sur 5, proche sur 2, faux sur 2 ; à fiabiliser |
-| Correction du suivi par la couleur (découpe, recollage) | ✅ Améliore l'IDF1 sur 4 extraits sur 5 |
-| Ballon, possession, découpe des actions | ❌ À faire |
-| Clips par joueur, analyse tactique | ❌ À faire |
+| Calibration du terrain (pixels → mètres) | ⚠️ Avec les points clés **fournis par le jeu de données** ; calibration automatique à faire |
+| Détection des joueurs et suivi | ✅ RF-DETR Medium en tuiles (Apache 2.0) + C-BIoU / OC-SORT ; YOLO11 reste seulement un outil de contrôle (AGPL) |
+| Équipes, gardiens, arbitres par la couleur | ✅ Effectifs justes sur les extraits de réglage, validé sur des extraits jamais vus |
+| Correction du suivi, positions lissées, vitesses | ✅ IDF1 moyen **0,887** sur 9 extraits ; 0,70 à 0,79 sur les 3 plus denses |
+| Clips par joueur (A1 à A3) | ✅ Montage recadré, fusion d'identifiants ; critère « bon joueur » **79,2 %** (cible 80 %) avec les actions annotées |
+| Ballon, possession, actions détectées | ❌ Détection du ballon insuffisante (27 à 50 % des actions) : voir [docs/14](docs/14-recherche-et-resultats.md) |
+| Analyse tactique (mini-carte, bloc, physique, rapport) | ❌ À faire |
+
+**La démarche complète, avec les tests faits, les chiffres et les raisons de chaque choix (y compris ce qui a été essayé puis écarté), est dans [docs/14-recherche-et-resultats.md](docs/14-recherche-et-resultats.md).**
 
 Refonte du code ([docs/10-plan-refonte.md](docs/10-plan-refonte.md)) :
 
 | Phase | Contenu | État |
 |---|---|---|
-| 0 | Données de test vérifiées, cache des détections, non-régression | ✅ |
-| 1 | Paquet `scorefoot` en Python 3.12, configuration, contrats de données, traçabilité | ✅ |
-| 2 | Tests unitaires, intégration, non-régression dans pytest | ✅ |
-| 3 | Remplacer YOLO11 (AGPL) par RF-DETR (Apache 2.0), et le tracker | ⏳ En cours : RF-DETR intégré, équivalent en moyenne mais pas encore au niveau sur tous les extraits |
-| 4 | Fiabiliser les équipes et le suivi sur tous les extraits | À faire |
+| 0 à 2 | Données vérifiées, paquet `scorefoot`, configuration, contrats de données, tests, non-régression | ✅ |
+| 3 | Remplacer YOLO11 (AGPL) par RF-DETR (Apache 2.0) et le tracker | ✅ RF-DETR + C-BIoU |
+| 4 | Fiabiliser équipes et suivi, valider sur des extraits jamais vus | ✅ Critère IDF1 ≥ 0,90 atteint sur 6 extraits sur 9 ; Re-ID essayé et écarté |
+| 4.9 à 4.13 | Module A (clips), ballon | ⚠️ Clips ✅ ; ballon non résolu |
+| 5 | Entraîner un détecteur propre (ballon) | ⏳ Premier essai fait (TeamTrack), à poursuivre |
 
 ## Résultats actuels
 
-Référence de non-régression du 4 décembre 2026 ([tests/regression/reference.json](tests/regression/reference.json)) : 5 extraits de 30 s de **SoccerTrack v2**, comparés aux annotations (IoU ≥ 0,5). Une image type devrait montrer **10 joueurs de champ + 1 gardien par équipe** et **1 arbitre central**.
+IDF1 après correction, par extrait de 30 s de **SoccerTrack v2** (5 extraits de réglage et 4 jamais utilisés pour régler), comparé aux annotations (IoU ≥ 0,5) :
 
-| Extrait | Joueurs détectés | IDF1 brut → corrigé | Équipe A | Équipe B | Arbitres centraux | Trajectoires finales (22 joueurs) |
-|---|---|---|---|---|---|---|
-| 117093, 0:00 | 98,3 % | 0,86 → **0,97** | 10 + 1 ✅ | 10 + 1 ✅ | 1 ✅ | 24 |
-| 117093, 2:00 | 92,1 % | 0,70 → **0,87** | 9 + 1 | 9 + 1 | 1 ✅ | 23 |
-| 118575, 0:00 | 88,6 % | 0,70 → **0,77** | 7 + 1 ❌ | 8 + 1 ❌ | 4 ❌ | 27 |
-| 128057, 0:00 | 98,1 % | 0,88 → 0,78 ⚠️ | 6 + 1 ❌ | 9 + 2 ❌ | 6 ❌ | 24 |
-| 132877, 0:00 | 97,9 % | 0,92 → **0,95** | 10 + 1 ✅ | 11 + 1 | 0 | 23 |
+| Extrait | IDF1 | | Extrait | IDF1 |
+|---|---|---|---|---|
+| 117093, 0:00 | 0,992 | | 118576, 0:00 *(validation)* | 0,793 |
+| 118576, 2:00 *(validation)* | 0,968 | | 118575, 0:00 | 0,785 |
+| 128058, 0:00 *(validation)* | 0,972 | | 128058, 2:00 *(validation)* | 0,695 |
+| 128057, 0:00 | 0,955 | | 117093, 2:00 | 0,869 |
+| 132877, 0:00 | 0,955 | | **Moyenne des 9** | **0,887** |
 
 Ce que montrent ces chiffres :
-- **La détection est bonne** (88 à 98 % des joueurs trouvés) ; elle est plus faible quand l'action est groupée.
-- **La correction par la couleur améliore le suivi** sur 4 extraits sur 5.
-- **Le classement par équipe échoue sur 118575 et 128057** : des joueurs sont pris pour des arbitres et retirés. Sur 128057, la correction **dégrade** alors le suivi. C'est la priorité de la phase 4.
-- Sur 117093 à 0:00, un réglage plus fin avait atteint un IDF1 de 0,99 avec exactement 22 trajectoires. Les réglages actuels, plus généraux, donnent 0,97 sur cet extrait mais fonctionnent mieux ailleurs.
-- **Temps de calcul** (Mac, GPU MPS) : environ 0,18 s par image pour la détection, soit environ 2 min 20 pour 30 s de vidéo ; quelques secondes pour le reste.
+- **La détection est bonne** (rappel 98 à 99 % en tuiles) ; l'identité se dégrade dans les groupes serrés (coups de pied arrêtés).
+- **Les essais pour réparer l'identité des joueurs** (continuité de mouvement, Re-ID par l'apparence) **n'ont rien apporté** une fois mesurés : détail et raisons dans [docs/14](docs/14-recherche-et-resultats.md).
+- **Temps de calcul** (Mac, GPU MPS) : environ 0,3 s par image pour la détection en tuiles ; quelques secondes pour le reste.
 
 Analyses détaillées : [docs/07-analyse-video-test.md](docs/07-analyse-video-test.md) et [docs/00-version-1.md](docs/00-version-1.md).
 
@@ -70,7 +71,7 @@ Analyses détaillées : [docs/07-analyse-video-test.md](docs/07-analyse-video-te
 Mac Apple Silicon (la détection utilise le GPU du Mac, réglage `peripherique = "mps"` dans `configs/defaut.toml`), **Python 3.12**.
 
 ```bash
-git clone git@github.com:oumastmd/score-foot.git
+git clone https://github.com/oumastmd/score-foot.git
 cd score-foot
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[detection,recherche,dev]"
@@ -135,14 +136,14 @@ Sur Kaggle, le Mac envoie le code du commit exact dans un dataset privé (Kaggle
 ## Tests
 
 ```bash
-.venv/bin/pytest                          # 41 tests unitaires + 5 d'intégration : environ 2 s
+.venv/bin/pytest                          # 118 tests unitaires et d'intégration : environ 3 s
 .venv/bin/pytest -m regression            # non-régression vidéo sur les 5 extraits : environ 1 min
 .venv/bin/ruff check src tests && .venv/bin/ruff format --check src tests
 ```
 
 | Dossier | Contenu |
 |---|---|
-| `tests/unitaires/` | Chaque fonction de calcul, sur des données fabriquées dont on connaît le résultat. Un test est marqué « échec attendu » (`xfail`) : fragilité connue du classement, à corriger en phase 4 |
+| `tests/unitaires/` | Chaque fonction de calcul, sur des données fabriquées dont on connaît le résultat. Dont le classement par équipe, les clips, l'alignement des actions et le ballon |
 | `tests/integration/` | Tout le pipeline sur une vidéo synthétique générée par le test, avec un faux détecteur |
 | `tests/regression/` | Les 5 extraits SoccerTrack v2 : 8 mesures par extrait, comparées à `reference.json` avec une tolérance |
 
@@ -186,6 +187,7 @@ Un paquet Python, `src/scorefoot/`, et une seule commande : `scorefoot`. Archite
 | [docs/11-gpu-cloud.md](docs/11-gpu-cloud.md) | GPU dans le cloud pour l'entraînement : prix et offres comparés |
 | [docs/12-controle-qualite-yolo.md](docs/12-controle-qualite-yolo.md) | YOLO comme outil interne de contrôle qualité : règles et alertes |
 | [docs/13-kaggle.md](docs/13-kaggle.md) | Campagnes sur Kaggle ou en local : commandes, notebooks, mise en place |
+| [docs/14-recherche-et-resultats.md](docs/14-recherche-et-resultats.md) | **La recherche menée : tests, chiffres, choix et raisons, essais écartés** |
 | [docs/plus-tard/](docs/plus-tard/) | Version SaaS (hors version 1) : coûts, juridique |
 
 ## Crédits

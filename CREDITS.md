@@ -12,6 +12,10 @@ Ce projet utilise le jeu de données **SoccerTrack v2** :
 
 Si nos modèles sont un jour entraînés ou affinés sur ces données, ajouter : « Modèles entraînés en partie sur SoccerTrack v2 ».
 
+Pour l'essai du détecteur de ballon (recherche, rien dans le produit à ce jour) :
+
+> Atom Scott et al., *TeamTrack*, [arXiv:2404.13868](https://arxiv.org/abs/2404.13868). Données : [kaggle.com/datasets/atomscott/teamtrack](https://www.kaggle.com/datasets/atomscott/teamtrack). Licence indiquée sur Kaggle : MIT ; le site du jeu est en CC BY-SA 4.0 (à clarifier avant tout usage dans un produit).
+
 ## Logiciels libres
 
 La liste des bibliothèques, de leurs versions et de leurs licences est tenue à jour dans [docs/09-licences.md](docs/09-licences.md).

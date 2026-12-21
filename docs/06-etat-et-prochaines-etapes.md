@@ -1,6 +1,6 @@
 # État du projet et prochaines étapes
 
-Dernière mise à jour : 4 décembre 2026.
+Dernière mise à jour : 21 décembre 2026.
 
 ## Fait
 
@@ -47,6 +47,7 @@ Les fonctionnalités de la version 1, leur état et l'ordre de travail sont dans
 
 | Date | Étape |
 |---|---|
+| 2026-12-21 | Dépôt rendu public. Phases 4.5 à 4.13 (voir [10](10-plan-refonte.md)) : essais d'identité écartés (mouvement, Re-ID), module A (alignement des actions, montage recadré, correspondance, critère A 79,2 %), ballon (générique, suivi temporel, affinage TeamTrack : non résolu). Documentation de la recherche : [14](14-recherche-et-resultats.md) |
 | 2026-12-05 | Phase 4.1 à 4.4 : diagnostic des équipes, positions lissées (distance 154 % → 101 %), classement corrigé (arbitre central unique, gardiens sur le terrain, couleur par image) ; IDF1 moyen 0,870 → 0,911 sur les 5 extraits de référence, validé sans dégradation sur 4 extraits jamais vus (118576, 128058). Reste : IDF1 ≥ 0,90 partout, qui demande la Re-ID |
 | 2026-12-05 | Comparaison complète sur Kaggle (7,9 h de GPU) : RF-DETR Medium reste le meilleur détecteur Apache 2.0 (rappel 0,991, 0,26 s/image) ; D-FINE et RT-DETRv2 écartés ; tracker à choisir en phase 4 (OC-SORT, ByteTrack et C-BIoU proches). Détail dans `docs/07` |
 | 2026-12-05 | Kaggle : un notebook lancé par `kaggle kernels push` ne lit pas les secrets ; le lanceur passe désormais par le MCP Kaggle (`save_notebook`), secret `GITHUB_TOKEN` vérifié. Jeton GitHub corrigé (accès à `score-foot`). MCP GitHub en lecture seule installé et vérifié. Notebook `score-foot-donnees` réussi (exécution 13) : dépôt privé cloné, 4 vidéos et annotations téléchargées et vérifiées, 0 erreur. **À reprendre** : commiter le lanceur MCP, lancer `scorefoot campagne --ou kaggle --rapide`, attacher le secret au notebook `score-foot-campagne-gpu`, récupérer la campagne v1 (`score-foot-campagne-gpu`) et analyser la comparaison D-FINE / RF-DETR / RT-DETRv2 |
