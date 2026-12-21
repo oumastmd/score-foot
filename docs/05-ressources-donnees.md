@@ -85,3 +85,17 @@ Beaucoup de clubs publient des matchs complets filmés avec une caméra Veo ou P
 2. Alfheim, pour un match complet.
 3. DFL, puis SoccerNet, pour le passage à la TV.
 4. Nos propres vidéos.
+
+## Images de ballon annotées : candidats pour affiner le détecteur (7 décembre 2026)
+
+Besoin (S5) : des boîtes de ballon sur des images de caméra tactique, pour affiner RF-DETR (le ballon fait environ 10 px de haut dans nos panoramas). Rien n'est téléchargé ni utilisé à ce jour ; chaque licence est à confirmer avant usage (règle de [09-licences.md](09-licences.md)).
+
+| Jeu | Contenu | Licence annoncée | Verdict |
+|---|---|---|---|
+| **TeamTrack** (Kaggle `atomscott/teamtrack`, mêmes auteurs que SoccerTrack v2) | Football en vue latérale fisheye 8K (`soccer_side`, 30 min) et en vue de drone (`soccer_top`, 30 min) : 1 242 000 boîtes par vue, soit exactement **23 par image** à 30 i/s (22 joueurs + **vraisemblablement le ballon**), clips MOT de 30 s (`gt.txt` d'environ 0,56 Mo, vidéo d'environ 14 Mo) | **MIT** (fiche Kaggle). Le site du jeu est en CC BY-SA 4.0 : à ne pas confondre avec les données | ✅ Meilleur candidat : même type de caméra (fixe, plein terrain), licence permissive. **Vérifié le 7 déc. 2026** sur un clip : la piste 22 est le ballon (boîtes de 9 × 8 à 21 × 17 px dans une image de 6 500 × 1 000, la taille de nos ballons), annoté sur les 750 images, y compris quand il est caché derrière un joueur (la boîte est alors une estimation). **Reste** : la licence réelle des données (MIT sur Kaggle, CC BY-SA 4.0 sur le site) |
+| **SoccerTrack v1** (Kaggle `atomscott/soccertrack`, 6,8 Go) | Mêmes caméras (fisheye 8K et drone 4K), « Ball tracking ✅, Bounding box ✅ », 82 800 images et 2 484 000 boîtes | **LGPL 3.0** (fiche Kaggle) : licence de logiciel appliquée à des données, effet sur un modèle affiné incertain | ⚠️ Revue juridique avant tout usage |
+| Jeux « football ball » de Roboflow Universe | Images variées, souvent de télévision ; plusieurs en CC BY 4.0 ou domaine public, descriptions vides | À lire sur chaque page | ⚠️ Domaine différent (ballon plus gros), complément seulement |
+| SoccerNet (dont la copie Voxel51 « MIT ») | Ballon annoté | NDA de recherche | ❌ Interdit dans le produit (règle de CLAUDE.md) ; la mention MIT de la copie ne change pas le NDA d'origine |
+| Open Soccer Ball Dataset (IEEE DataPort) | Ballon vu par un robot humanoïde | Connexion IEEE | ❌ Domaine sans rapport |
+
+Sources : fiches Kaggle [TeamTrack](https://www.kaggle.com/datasets/atomscott/teamtrack) et [SoccerTrack](https://www.kaggle.com/datasets/atomscott/soccertrack), page du jeu [TeamTrack](https://atomscott.github.io/TeamTrack).

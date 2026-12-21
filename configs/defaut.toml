@@ -97,3 +97,14 @@ vue_largeur_px = 960             # vue recadrée : 960 × 540 px du panorama de 
 vue_hauteur_px = 540
 sortie_largeur_px = 1280         # agrandie à 1280 px de large
 lissage_s = 1.0                  # la vue suit le centre du joueur lissé sur 1 s
+
+[ballon]
+confiance_min = 0.05             # candidats gardés (RF-DETR COCO, essai du 7 déc. 2026)
+marge_terrain_m = 3.0            # candidats hors du terrain de plus de 3 m écartés (ballons de réserve, public)
+vitesse_max_m_s = 35.0           # un tir puissant dépasse 30 m/s
+marge_position_m = 2.0           # position du ballon connue à environ 2 m (calibration, centre de la boîte)
+fenetre_images = 12              # trou comblé par interpolation jusqu'à 12 images traitées ; au-delà, rupture
+penalite_trou = 0.5              # par image sans détection dans un trou
+penalite_distance = 0.3          # par mètre entre deux détections consécutives
+biais_noeud = 3.0                # ajouté à la log-cote de la confiance
+penalite_rupture = 6.0           # reprise du chemin ailleurs, sans continuité

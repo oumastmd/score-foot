@@ -122,6 +122,19 @@ class Clips:
 
 
 @dataclass(frozen=True)
+class Ballon:
+    confiance_min: float
+    marge_terrain_m: float
+    vitesse_max_m_s: float
+    marge_position_m: float
+    fenetre_images: int
+    penalite_trou: float
+    penalite_distance: float
+    biais_noeud: float
+    penalite_rupture: float
+
+
+@dataclass(frozen=True)
 class Config:
     terrain: Terrain
     detection: Detection
@@ -130,6 +143,7 @@ class Config:
     correction: Correction
     evaluation: Evaluation
     clips: Clips
+    ballon: Ballon
 
     def en_dict(self) -> dict:
         return asdict(self)
@@ -166,5 +180,6 @@ def charger_config(chemin: str | Path | None = None, modifications: dict | None 
         "correction": Correction,
         "evaluation": Evaluation,
         "clips": Clips,
+        "ballon": Ballon,
     }
     return Config(**{nom: _section(classes[nom], brut.get(nom, {}), nom) for nom in classes})

@@ -106,3 +106,13 @@ def test_metadonnees_noyau_gpu_et_sources():
     assert m["dataset_sources"] == ["u/score-foot-points-cles", "u/score-foot-code"]
     assert m["kernel_sources"] == ["u/score-foot-donnees"] and m["code_file"] == "lancer.py"
     assert "machine_shape" not in kaggle.metadonnees_noyau("u/x", False, [], [], "NvidiaTeslaT4")
+
+
+def test_etape_ballon_attache_le_jeu_teamtrack():
+    assert "ballon" in etapes.ORDRE
+    assert kaggle.jeux_kaggle(["ballon"])[-1] == "atomscott/teamtrack"
+    assert "atomscott/teamtrack" not in kaggle.jeux_kaggle(["tests", "reference"])  # rien d'inutile à monter
+    rapide = etapes.etapes(True)["ballon"].commande
+    assert "--max-clips" in rapide and "--installer" in rapide
+    meta = kaggle.metadonnees_noyau("u/n", True, ["u/score-foot-code", "atomscott/teamtrack"], [], "NvidiaTeslaT4")
+    assert meta["dataset_sources"] == ["u/score-foot-code", "atomscott/teamtrack"]

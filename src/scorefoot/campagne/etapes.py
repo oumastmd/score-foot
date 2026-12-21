@@ -25,7 +25,9 @@ BANC = [
 ]
 DETECTEURS = ["yolo11m", "rfdetr-medium", "dfine-x-coco", "dfine-l-coco", "dfine-x-obj2coco", "rtdetrv2-r50"]
 TRACKERS = ["supervision_bytetrack", "cbiou", "ocsort"]
-ORDRE = ["tests", "donnees", "reference", "banc", "trackers", "qualite"]
+ORDRE = ["tests", "donnees", "reference", "banc", "trackers", "qualite", "ballon"]
+# Jeux publics à attacher au notebook Kaggle pour certaines étapes (référence complète propriétaire/jeu).
+JEUX_KAGGLE = {"ballon": ["atomscott/teamtrack"]}
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,7 @@ def etapes(rapide: bool = False) -> dict[str, Etape]:
     trackers = (["--detecteurs", "rfdetr-medium", "--trackers", "cbiou"] if rapide
                 else ["--detecteurs", *DETECTEURS, "--trackers", *TRACKERS])  # fmt: skip
     qualite = ["--pas-images", "250"] if rapide else []
+    ballon = ["--max-clips", "2", "--epoques", "1"] if rapide else ["--epoques", "10"]
     return {
         "tests": Etape("tests", [py, "-m", "pytest", "-q", "-p", "no:cacheprovider"]),
         "donnees": Etape("donnees", [py, "-c", "from scorefoot import donnees; raise SystemExit(donnees.executer())"]),
@@ -67,6 +70,12 @@ def etapes(rapide: bool = False) -> dict[str, Etape]:
             gpu=True,
         ),  # fmt: skip
         "qualite": Etape("qualite", [py, "scripts/qualite/controle_croise.py", *qualite], ["data/qualite"], gpu=True),
+        "ballon": Etape(
+            "ballon",
+            [py, "-m", "scorefoot.ballon.entrainement", "--installer", "--sortie", "data/output/ballon", *ballon],
+            ["data/output/ballon"],
+            gpu=True,
+        ),  # fmt: skip
     }
 
 

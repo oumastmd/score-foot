@@ -32,6 +32,7 @@ import tarfile
 import time
 from pathlib import Path
 
+from scorefoot.campagne import etapes
 from scorefoot.campagne.local import DOSSIER, identifiant
 from scorefoot.config import RACINE
 from scorefoot.regression import EXTRAITS_REFERENCE, Extrait
@@ -184,7 +185,7 @@ def pousser_noyau(user: str, slug: str, code: str, gpu: bool, datasets: list[str
     shutil.rmtree(dossier, ignore_errors=True)
     dossier.mkdir(parents=True)
     (dossier / "lancer.py").write_text(code)
-    meta = metadonnees_noyau(ident, gpu, ["%s/%s" % (user, d) for d in datasets],
+    meta = metadonnees_noyau(ident, gpu, [d if "/" in d else "%s/%s" % (user, d) for d in datasets],
                              ["%s/%s" % (user, k) for k in noyaux], accelerateur)  # fmt: skip
     json.dump(meta, open(dossier / "kernel-metadata.json", "w"), indent=2)
     sortie = kaggle("kernels", "push", "-p", str(dossier))
@@ -205,6 +206,12 @@ def preparer(source: str = "github") -> None:
     print("Datasets envoyés ; notebook de données lancé : https://www.kaggle.com/code/%s" % noyau)
 
 
+def jeux_kaggle(noms: list[str] | None) -> list[str]:
+    """Jeux attachés au notebook : les nôtres (nom court) et les jeux publics des étapes demandées (nom complet)."""
+    publics = {j for n in (noms or etapes.ORDRE) for j in etapes.JEUX_KAGGLE.get(n, [])}
+    return [SLUG_POINTS, SLUG_CODE, *sorted(publics)]
+
+
 def lancer(noms: list[str] | None, rapide: bool, source: str = "github", accelerateur: str = ACCELERATEUR) -> str:
     """Envoie le code et lance le notebook GPU de campagne. Renvoie l'identifiant de la campagne."""
     user = utilisateur()
@@ -212,8 +219,8 @@ def lancer(noms: list[str] | None, rapide: bool, source: str = "github", acceler
         raise RuntimeError("Le notebook de données n'est pas prêt : `scorefoot campagne preparer --ou kaggle`.")
     dossier, origine = preparer_code(user, source)
     envoyer_dataset(dossier, SLUG_CODE, user)
-    noyau = pousser_noyau(user, SLUG_NOYAU, generer_campagne(noms, rapide), True, [SLUG_POINTS, SLUG_CODE],
-                          [SLUG_DONNEES], accelerateur)  # fmt: skip
+    noyau = pousser_noyau(user, SLUG_NOYAU, generer_campagne(noms, rapide), True, jeux_kaggle(noms), [SLUG_DONNEES],
+                          accelerateur)  # fmt: skip
     ident = identifiant("kaggle", rapide)
     (DOSSIER / ident).mkdir(parents=True, exist_ok=True)
     lancement = {"noyau": noyau, "etapes": noms, "rapide": rapide, "source": source, "accelerateur": accelerateur,

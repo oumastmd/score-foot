@@ -24,7 +24,7 @@ def test_config_cle_inconnue_refusee():
 
 def test_config_section_inconnue_refusee():
     with pytest.raises(ValueError, match="Sections inconnues"):
-        charger_config(modifications={"ballon": {"seuil": 1}})
+        charger_config(modifications={"inexistante": {"seuil": 1}})
 
 
 def test_config_cle_manquante_refusee(tmp_path):

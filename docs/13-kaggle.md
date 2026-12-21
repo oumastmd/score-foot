@@ -1,6 +1,6 @@
 # Exécuter les campagnes sur Kaggle ou en local
 
-Une **campagne** est une suite d'étapes du projet : `tests`, `donnees`, `reference` (non-régression complète), `banc` (banc des détecteurs), `trackers` (pipeline complet détecteurs × trackers), `qualite` (contrôle qualité YOLO11x, voir [12-controle-qualite-yolo.md](12-controle-qualite-yolo.md)). Les étapes sont définies une seule fois dans [src/scorefoot/campagne/etapes.py](../src/scorefoot/campagne/etapes.py) et lancées par le même exécuteur ([executeur.py](../src/scorefoot/campagne/executeur.py)) sur le Mac et sur Kaggle. Seuls changent le périphérique (`mps` ou `cuda`) et l'endroit où se trouvent le code et les données.
+Une **campagne** est une suite d'étapes du projet : `tests`, `donnees`, `reference` (non-régression complète), `banc` (banc des détecteurs), `trackers` (pipeline complet détecteurs × trackers), `qualite` (contrôle qualité YOLO11x, voir [12-controle-qualite-yolo.md](12-controle-qualite-yolo.md)), `ballon` (entraînement d'un détecteur de ballon, 35 min sur T4 ; attache le jeu public `atomscott/teamtrack` et installe `rfdetr[train]` sur Kaggle ; le Mac peut le faire avec `.venv-entrainement`, jamais dans `.venv`). Les étapes sont définies une seule fois dans [src/scorefoot/campagne/etapes.py](../src/scorefoot/campagne/etapes.py) et lancées par le même exécuteur ([executeur.py](../src/scorefoot/campagne/executeur.py)) sur le Mac et sur Kaggle. Seuls changent le périphérique (`mps` ou `cuda`) et l'endroit où se trouvent le code et les données.
 
 ## Quand utiliser quoi
 
