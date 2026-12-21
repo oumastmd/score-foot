@@ -1,7 +1,7 @@
 """Détecteur YOLO d'Ultralytics.
 
 ⚠️ Licence AGPL-3.0 : réservé à la recherche locale, interdit dans le produit
-commercial (voir docs/09-licences.md). À remplacer par un détecteur Apache 2.0.
+commercial (voir docs/09-licenses.md). À remplacer par un détecteur Apache 2.0.
 """
 
 from __future__ import annotations

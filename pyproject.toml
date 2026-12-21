@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Analyse vidéo de matchs de football : suivi des joueurs, équipes, clips par joueur et analyse tactique"
 readme = "README.md"
 requires-python = ">=3.12"
-# Cœur du produit : licences permissives uniquement (docs/09-licences.md).
+# Cœur du produit : licences permissives uniquement (docs/09-licenses.md).
 dependencies = [
     "numpy==2.3.5",            # BSD-3
     "pandas==2.3.3",           # BSD-3

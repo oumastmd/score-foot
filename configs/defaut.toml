@@ -1,110 +1,111 @@
-# Réglages par défaut du pipeline score-foot.
-# Chaque seuil indique son unité et, quand il a été mesuré, l'extrait et la date qui le justifient.
-# Une valeur se change ici, jamais dans le code. Tout changement passe le test de non-régression.
+# Default settings of the score-foot pipeline.
+# Each threshold gives its unit and, when it was measured, the extract and the date that justify it.
+# A value is changed here, never in the code. Every change passes the non-regression test.
+# (Section and key names are French because the project started in French.)
 
 [terrain]
 longueur_m = 105.0
 largeur_m = 68.0
 
 [detection]
-moteur = "ultralytics"           # "ultralytics" (⚠️ AGPL-3.0, recherche uniquement), "rfdetr" ou "transformers" (D-FINE, RT-DETRv2 : Apache 2.0)
-confiance_min = 0.1              # détections gardées et mises en cache
-peripherique = "mps"             # GPU du Mac
+moteur = "ultralytics"           # "ultralytics" (⚠️ AGPL-3.0, research only), "rfdetr" or "transformers" (D-FINE, RT-DETRv2: Apache 2.0)
+confiance_min = 0.1              # detections kept and cached
+peripherique = "mps"             # Mac GPU
 # Ultralytics YOLO
 modele = "models/yolo11m.pt"
-taille_image = 4096              # px. Pleine résolution : à 640 px, 3 joueurs sur 22 sont trouvés (07-analyse, 3 déc. 2026)
-# RF-DETR (tailles nano, small, medium, large uniquement : les autres ne sont pas sous Apache 2.0)
+taille_image = 4096              # px. Full resolution: at 640 px, 3 players out of 22 are found (07-test-video-analysis, Dec 3, 2026)
+# RF-DETR (sizes nano, small, medium, large only: the others are not under Apache 2.0)
 rfdetr_taille = "medium"
-rfdetr_hauteur = 0               # image entière redimensionnée (multiples de 32) ; 0 = résolution du modèle
+rfdetr_hauteur = 0               # whole image resized (multiples of 32); 0 = model resolution
 rfdetr_largeur = 0
-rfdetr_tuile_px = 0              # > 0 : tuiles carrées à leur taille réelle, prioritaire sur hauteur/largeur
+rfdetr_tuile_px = 0              # > 0: square tiles at their real size, takes priority over height/width
 rfdetr_tuile_chevauchement_px = 128
-rfdetr_demi_precision = false   # float16 : environ 2,3 fois plus rapide sur le Mac, scores légèrement différents
+rfdetr_demi_precision = false   # float16: about 2.3 times faster on the Mac, slightly different scores
 
-# D-FINE, RT-DETRv2 (bibliothèque transformers, poids Apache 2.0 sur Hugging Face)
+# D-FINE, RT-DETRv2 (transformers library, Apache 2.0 weights on Hugging Face)
 hf_modele = "ustc-community/dfine-xlarge-coco"
-hf_tuile_px = 1088               # > 0 : tuiles carrées ; 0 = image entière
+hf_tuile_px = 1088               # > 0: square tiles; 0 = whole image
 hf_tuile_chevauchement_px = 128
-hf_taille_entree = 1088          # taille (px) à laquelle chaque tuile est présentée au modèle (640 = taille d'entraînement)
+hf_taille_entree = 1088          # size (px) at which each tile is presented to the model (640 = training size)
 hf_demi_precision = false
 
 [suivi]
-tracker = "supervision_bytetrack"  # ou "bytetrack", "ocsort", "botsort", "cbiou", "sort" (bibliothèque trackers, Apache 2.0)
-seuil_confiance_haute = 0.25     # trackers : détections « sûres » au-dessus (0,6 par défaut dans la bibliothèque, trop haut pour RF-DETR)
-marge_terrain_m = 6.0            # filtre grossier : un joueur va jusqu'à 5,4 m dehors pour une touche (117093, 3 déc. 2026)
-bytetrack_seuil_activation = 0.25  # supervision_bytetrack ajoute 0,1 en interne : une trajectoire n'y naît qu'à partir de 0,35
-bytetrack_memoire_images = 60    # 2 s à 25 images/s
+tracker = "supervision_bytetrack"  # or "bytetrack", "ocsort", "botsort", "cbiou", "sort" (trackers library, Apache 2.0)
+seuil_confiance_haute = 0.25     # trackers: "sure" detections above (0.6 by default in the library, too high for RF-DETR)
+marge_terrain_m = 6.0            # coarse filter: a player goes up to 5.4 m outside for a throw-in (117093, Dec 3, 2026)
+bytetrack_seuil_activation = 0.25  # supervision_bytetrack adds 0.1 internally: a track is only born from 0.35
+bytetrack_memoire_images = 60    # 2 s at 25 images/s
 bytetrack_seuil_appariement = 0.8
 bytetrack_images_consecutives = 3
-pistes_duree_min_s = 1.0         # filtre des trajectoires : durée minimale
-pistes_part_min_terrain = 0.6    # part du temps sur le terrain
+pistes_duree_min_s = 1.0         # track filter: minimum duration
+pistes_part_min_terrain = 0.6    # share of time on the pitch
 pistes_marge_stricte_m = 0.5
 
 [equipes]
-pas_images = 5                   # couleur mesurée une image sur 5
-bande_haut = 0.15                # haut du maillot : de 15 % à 50 % de la hauteur de la boîte
+pas_images = 5                   # color measured one image out of 5
+bande_haut = 0.15                # upper part of the jersey: from 15% to 50% of the box height
 bande_bas = 0.50
-bande_gauche = 0.25              # et de 25 % à 75 % de la largeur
+bande_gauche = 0.25              # and from 25% to 75% of the width
 bande_droite = 0.75
-pelouse_teinte_min = 30          # HSV OpenCV (teinte 0-180)
+pelouse_teinte_min = 30          # OpenCV HSV (hue 0-180)
 pelouse_teinte_max = 90
 pelouse_saturation_min = 50
-pixels_min = 8                   # pixels de maillot minimum après retrait de la pelouse
-seuil_autre = 23.0               # premier tri. Seules les valeurs 22 à 24 classent tout juste sur 117093 (4 déc. 2026)
-poids_luminosite = 0.35          # poids de L par rapport à la teinte (a, b)
-seuil_ecarts = 3.2               # écarts typiques au-delà desquels on est gardien ou arbitre (117093 à 0:00 et 2:00, 4 déc. 2026)
-ecart_min_L = 8.0                # écart typique minimal (Lab OpenCV)
-ecart_min_a = 4.0                # la compression vidéo fait varier la teinte de 3 à 5 unités
+pixels_min = 8                   # minimum jersey pixels after removing the grass
+seuil_autre = 23.0               # first sorting. Only the values 22 to 24 classify everything correctly on 117093 (Dec 4, 2026)
+poids_luminosite = 0.35          # weight of L relative to the hue (a, b)
+seuil_ecarts = 3.2               # typical deviations beyond which one is goalkeeper or referee (117093 at 0:00 and 2:00, Dec 4, 2026)
+ecart_min_L = 8.0                # minimum typical deviation (OpenCV Lab)
+ecart_min_a = 4.0                # video compression makes the hue vary by 3 to 5 units
 ecart_min_b = 4.0
 kmeans_essais = 10
 kmeans_iterations = 50
 kmeans_graine = 0
-gardien_couloir_m = 10.0         # un gardien n'est pas dans les 10 m le long des touches
-gardien_meme_couleur = 25.0      # distance Lab pour rattacher un morceau au gardien
-assistant_couloir_m = 6.0        # un arbitre assistant reste à moins de 6 m d'une touche
-arbitre_meme_couleur = 25.0      # distance Lab pour rattacher un morceau à l'arbitre central (comme pour le gardien)
-ecart_couleur = "images"         # écart typique des couleurs d'équipe pour les scores image par image ("trajectoires", "images", "luminosite_images") : "images" retenu en phase 4.4, meilleur IDF1 moyen sur 5 extraits de référence (0,911) et sur 4 jamais vus (0,846), 5 déc. 2026
-arbitre_couleur_assistants = 25.0 # l'arbitre central est habillé comme ses assistants : on le cherche à moins de 25 (distance Lab) de leur couleur (118576:0, 8 déc. 2026)
-hors_jeu_etendue_m = 3.0          # trajectoire immobile : 90 % de ses positions tiennent dans 3 m (118576:0, piste de staff sur la ligne : < 1 m)
-hors_jeu_marge_ligne_m = 1.5      # et collée à une ligne (ou au-delà) : la calibration se trompe d'environ 1 m
-hors_jeu_duree_min_images = 250   # au moins 10 s : un joueur qui lance une touche ne reste pas aussi longtemps
-arbitre_chevauchement_max_images = 15  # un seul arbitre central : ses morceaux ne se chevauchent pas plus de 0,6 s (tolérance du suivi)
+gardien_couloir_m = 10.0         # a goalkeeper is not within the 10 m along the touchlines
+gardien_meme_couleur = 25.0      # Lab distance to attach a piece to the goalkeeper
+assistant_couloir_m = 6.0        # an assistant referee stays within 6 m of a touchline
+arbitre_meme_couleur = 25.0      # Lab distance to attach a piece to the central referee (as for the goalkeeper)
+ecart_couleur = "images"         # typical deviation of the team colors for the image-by-image scores ("trajectoires", "images", "luminosite_images"): "images" chosen in phase 4.4, best mean IDF1 on 5 reference extracts (0.911) and on 4 never seen (0.846), Dec 5, 2026
+arbitre_couleur_assistants = 25.0 # the central referee wears the same kit as his assistants: he is searched within 25 (Lab distance) of their color (118576:0, Dec 8, 2026)
+hors_jeu_etendue_m = 3.0          # motionless track: 90% of its positions fit within 3 m (118576:0, staff track on the line: < 1 m)
+hors_jeu_marge_ligne_m = 1.5      # and stuck to a line (or beyond): the calibration is off by about 1 m
+hors_jeu_duree_min_images = 250   # at least 10 s: a player taking a throw-in does not stay that long
+arbitre_chevauchement_max_images = 15  # a single central referee: his pieces do not overlap by more than 0.6 s (tracking tolerance)
 
 [correction]
 pas_images = 1
-score_max = 5.0                  # score de couleur borné à ±5 écarts typiques
-fenetre_s = 1.0                  # lissage du score
-duree_min_s = 1.0                # durée minimale d'une bascule
-marge_min = 3.5                  # vrais échanges 4,4 à 4,8, fausses alertes 2,8 au plus (117093, 4 déc. 2026)
-ecart_max_s = 3.0                # recollage : écart maximal entre deux morceaux
+score_max = 5.0                  # color score bounded to ±5 typical deviations
+fenetre_s = 1.0                  # smoothing of the score
+duree_min_s = 1.0                # minimum duration of a switch
+marge_min = 3.5                  # real swaps 4.4 to 4.8, false alarms 2.8 at most (117093, Dec 4, 2026)
+ecart_max_s = 3.0                # re-linking: maximum gap between two pieces
 chevauchement_max_images = 15
 vitesse_max_m_s = 8.0
 tolerance_m = 3.0
-cout_par_seconde = 0.5           # pénalité d'écart dans le coût de recollage
-bord_s = 0.2                     # durée prise en début et fin de morceau pour sa position
-lissage_fenetre_images = 5       # positions lissées (médiane puis moyenne) : distance parcourue 154 % → 101 % de celle des annotations, erreur de position inchangée (5 extraits, 5 déc. 2026)
-vitesse_fenetre_s = 0.5          # vitesse mesurée sur 0,5 s de positions lissées (p99 ≈ 9 m/s, plausible)
+cout_par_seconde = 0.5           # gap penalty in the re-linking cost
+bord_s = 0.2                     # duration taken at the start and end of a piece for its position
+lissage_fenetre_images = 5       # smoothed positions (median then mean): distance covered 154% → 101% of the annotations, position error unchanged (5 extracts, Dec 5, 2026)
+vitesse_fenetre_s = 0.5          # speed measured over 0.5 s of smoothed positions (p99 ≈ 9 m/s, plausible)
 
 [evaluation]
 seuil_iou = 0.5
 
 [clips]
-avant_s = 2.5                    # le clip commence 2,5 s avant l'action (A1 : de 2 à 3 s)
-apres_s = 2.5                    # et finit 2,5 s après
-ecart_fusion_s = 1.0             # deux clips d'un même joueur séparés de moins d'1 s n'en font qu'un
-mode = "recadre"                 # "panorama" (coupe brute), "surligne" (panorama réduit, joueur entouré) ou "recadre" (vue qui suit le joueur) ; sans trajectoires, panorama
-vue_largeur_px = 960             # vue recadrée : 960 × 540 px du panorama de 4096 × 1080, soit environ 1/4 de la largeur
+avant_s = 2.5                    # the clip starts 2.5 s before the action (A1: 2 to 3 s)
+apres_s = 2.5                    # and ends 2.5 s after
+ecart_fusion_s = 1.0             # two clips of the same player less than 1 s apart become one
+mode = "recadre"                 # "panorama" (raw cut), "surligne" (reduced panorama, player circled) or "recadre" (view following the player); without trajectories, panorama
+vue_largeur_px = 960             # cropped view: 960 × 540 px of the 4096 × 1080 panorama, about 1/4 of the width
 vue_hauteur_px = 540
-sortie_largeur_px = 1280         # agrandie à 1280 px de large
-lissage_s = 1.0                  # la vue suit le centre du joueur lissé sur 1 s
+sortie_largeur_px = 1280         # enlarged to 1280 px wide
+lissage_s = 1.0                  # the view follows the player's center smoothed over 1 s
 
 [ballon]
-confiance_min = 0.05             # candidats gardés (RF-DETR COCO, essai du 7 déc. 2026)
-marge_terrain_m = 3.0            # candidats hors du terrain de plus de 3 m écartés (ballons de réserve, public)
-vitesse_max_m_s = 35.0           # un tir puissant dépasse 30 m/s
-marge_position_m = 2.0           # position du ballon connue à environ 2 m (calibration, centre de la boîte)
-fenetre_images = 12              # trou comblé par interpolation jusqu'à 12 images traitées ; au-delà, rupture
-penalite_trou = 0.5              # par image sans détection dans un trou
-penalite_distance = 0.3          # par mètre entre deux détections consécutives
-biais_noeud = 3.0                # ajouté à la log-cote de la confiance
-penalite_rupture = 6.0           # reprise du chemin ailleurs, sans continuité
+confiance_min = 0.05             # candidates kept (COCO RF-DETR, attempt of Dec 7, 2026)
+marge_terrain_m = 3.0            # candidates more than 3 m outside the pitch discarded (spare balls, crowd)
+vitesse_max_m_s = 35.0           # a powerful shot exceeds 30 m/s
+marge_position_m = 2.0           # ball position known to about 2 m (calibration, box center)
+fenetre_images = 12              # gap filled by interpolation up to 12 processed images; beyond, break
+penalite_trou = 0.5              # per image without detection in a gap
+penalite_distance = 0.3          # per meter between two consecutive detections
+biais_noeud = 3.0                # added to the log-odds of the confidence
+penalite_rupture = 6.0           # path resumed elsewhere, with no continuity

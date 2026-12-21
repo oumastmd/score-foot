@@ -1,86 +1,86 @@
-# Version 1 : fonctionnalités
+# Version 1: features
 
-Ce fichier fixe **ce qu'on construit dans la version 1** et ce qu'on laisse pour plus tard. Toute nouvelle tâche doit correspondre à une ligne de ce fichier ; sinon, on l'ajoute ici d'abord.
+This file fixes **what we build in version 1** and what we leave for later. Every new task must match a line of this file; otherwise, we add it here first.
 
-## Objectif de la version 1
+## Goal of version 1
 
-Un **outil local** (scripts Python sur Mac) qui prend la vidéo d'un match filmé en **caméra tactique fixe** et produit deux choses à partir du même suivi des joueurs :
+A **local tool** (Python scripts on a Mac) that takes the video of a match filmed with a **fixed tactical camera** and produces two things from the same player tracking:
 
-1. **Clips par joueur** : un montage de toutes les actions avec le ballon de chaque joueur.
-2. **Analyse tactique** : une vue de dessus du match, la structure de chaque équipe et un rapport de match.
+1. **Per-player clips**: a montage of all the ball actions of each player.
+2. **Tactical analysis**: a top-down view of the match, the structure of each team and a match report.
 
-Pas de site web, pas de compte, pas de paiement : la version 1 sert à prouver que le pipeline marche sur de vrais matchs.
+No website, no account, no payment: version 1 is meant to prove that the pipeline works on real matches.
 
-## Socle commun
+## Common base
 
-| # | Fonctionnalité | Sortie | État |
+| # | Feature | Output | Status |
 |---|---|---|---|
-| S1 | Calibration du terrain (pixels → mètres) | conversion pixels ↔ mètres | ⚠️ Avec les points clés fournis par le dataset. À faire : points cliqués par l'utilisateur |
-| S2 | Détection et suivi des joueurs | `trajectoires.parquet`, vidéo annotée | ✅ [etapes/suivi.py](../src/scorefoot/etapes/suivi.py), avec YOLO11 par défaut (AGPL-3.0, interdit dans le produit). RF-DETR (Apache 2.0) disponible, pas encore au niveau sur tous les extraits : voir [07-analyse-video-test.md](07-analyse-video-test.md) |
-| S3 | Équipes, gardiens et arbitres par la couleur des maillots | `equipes.parquet` | ⚠️ [equipes/classement.py](../src/scorefoot/equipes/classement.py) : juste sur le clip 117093, échoue sur 2 matchs sur 3 (voir plus bas) |
-| S4 | Correction du suivi par la couleur (découpe aux échanges, recollage) | `trajectoires_corrigees.parquet` | ⚠️ [suivi/correction.py](../src/scorefoot/suivi/correction.py) : dépend de S3 |
-| S5 | Détection et suivi du ballon | trajectoire du ballon en mètres | ⚠️ Essai du 7 déc. 2026 (`scripts/essai_ballon.py`) : RF-DETR sans réentraînement (classe COCO « sports ball », tuiles de 1088 px) trouve le ballon à moins de 3 m de sa position annotée dans 27 % des actions de 117093 avec environ 1 fausse détection par image (confiance ≥ 0,2), 40 % avec 22 fausses détections par image (≥ 0,05) : **insuffisant seul** (cible 80 %). Ballon de 10 px de haut. Suivi temporel des candidats essayé : aucun gain (13 à 22 % à 3 m, 4.12). Détecteur affiné sur TeamTrack (4.13, 21 déc.) : mêmes 27 à 30 % à 3 m, mais 4 fois moins de fausses détections à bas seuil. **Le ballon reste le point dur** : prochaines pistes, soustraction du fond (caméra fixe) et modèle multi-images (TrackNet), plus de données |
-| S6 | Possession : qui a le ballon, image par image | séquences de possession | ❌ À faire |
-| S7 | Lancement en une commande sur une vidéo | dossier de sorties complet | ✅ `scorefoot pipeline` enchaîne S2 à S4 ; `scorefoot regression` sur les extraits de référence |
+| S1 | Pitch calibration (pixels → meters) | pixel ↔ meter conversion | ⚠️ With the key points supplied by the dataset. To do: points clicked by the user |
+| S2 | Player detection and tracking | `trajectoires.parquet`, annotated video | ⚠️ [etapes/suivi.py](../src/scorefoot/etapes/suivi.py). The target product pipeline is RF-DETR (Apache 2.0) + C-BIoU, equivalent to the reference before phase 4 (corrected IDF1 0.871 against 0.870); **the default configuration and all phase-4 measurements still use the YOLO11m reference (AGPL, not allowed in the product) with ByteTrack**. Re-measuring RF-DETR + C-BIoU with the phase-4 corrections is the step before switching the default: see [07-test-video-analysis.md](07-test-video-analysis.md) |
+| S3 | Teams, goalkeepers and referees from jersey color | `equipes.parquet` | ✅ [equipes/classement.py](../src/scorefoot/equipes/classement.py): correct headcounts on the tuning extracts, validated on extracts never used for tuning (phases 4.3 to 4.6) |
+| S4 | Tracking correction from color (cut at swaps, re-link), smoothed positions and speeds | `trajectoires_corrigees.parquet` | ✅ [suivi/correction.py](../src/scorefoot/suivi/correction.py), [lissage.py](../src/scorefoot/suivi/lissage.py): mean IDF1 0.887 on 9 extracts |
+| S5 | Ball detection and tracking | ball trajectory in meters | ⚠️ Attempt of Dec 7, 2026 (`scripts/essai_ballon.py`): RF-DETR without retraining (COCO class "sports ball", 1088 px tiles) finds the ball within 3 m of its annotated position in 27% of the actions of 117093 with about 1 false detection per image (confidence ≥ 0.2), 40% with 22 false detections per image (≥ 0.05): **insufficient alone** (target 80%). Ball 10 px tall. Temporal tracking of the candidates tried: no gain (13 to 22% at 3 m, 4.12). Detector fine-tuned on TeamTrack (4.13, Dec 21): same 27 to 30% at 3 m, but 4 times fewer false detections at low threshold. **The ball remains the hard part**: next leads, background subtraction (fixed camera) and a multi-frame model (TrackNet), more data |
+| S6 | Possession: who has the ball, image by image | possession sequences | ❌ To do |
+| S7 | One-command run on a video | complete output folder | ✅ `scorefoot pipeline` chains S2 to S4; `scorefoot regression` on the reference extracts |
 
-## Module A : clips par joueur
+## Module A: per-player clips
 
-| # | Fonctionnalité | Sortie | État |
+| # | Feature | Output | Status |
 |---|---|---|---|
-| A1 | Découpe des actions : de 2 à 3 s avant la réception jusqu'à la passe, au tir ou à la perte, plus 2 à 3 s | liste des actions (joueur, début, fin, type) | ⚠️ Fenêtres et fusion faites ([clips/montage.py](../src/scorefoot/clips/montage.py), 2,5 s avant et après) à partir d'une liste d'actions ; **source provisoire** = actions annotées de SoccerTrack v2. Les actions détectées dépendent de S5 et S6 |
-| A2 | Montage d'une vidéo par joueur (ffmpeg) | un `.mp4` par identifiant de joueur | ✅ `scorefoot clips` ([clips/produire.py](../src/scorefoot/clips/produire.py), [rendu.py](../src/scorefoot/clips/rendu.py)) : trois modes (`panorama`, `surligne`, `recadre` par défaut, vue de 960 × 540 px qui suit le joueur, ellipse et numéro) ; 16 actions → 10 montages sur 117093. **Reste** : les actions viennent des annotations (S5 et S6 absents) |
-| A3 | Correction manuelle simple : fusionner deux identifiants qui sont le même joueur, donner un nom | fichier de correspondance | ✅ [clips/correspondance.py](../src/scorefoot/clips/correspondance.py) : JSON `{"fusions": [[3, 17]], "noms": {"3": "Ali"}}`, testé |
+| A1 | Cutting the actions: from 2 to 3 s before the reception to the pass, the shot or the loss, plus 2 to 3 s | list of actions (player, start, end, type) | ⚠️ Windows and merging done ([clips/montage.py](../src/scorefoot/clips/montage.py), 2.5 s before and after) from a list of actions; **temporary source** = annotated actions of SoccerTrack v2. Detected actions depend on S5 and S6 |
+| A2 | Montage of one video per player (ffmpeg) | one `.mp4` per player identifier | ✅ `scorefoot clips` ([clips/produire.py](../src/scorefoot/clips/produire.py), [rendu.py](../src/scorefoot/clips/rendu.py)): three modes (`panorama`, `surligne`, `recadre` by default, a 960 × 540 px view following the player, ellipse and number); 16 actions → 10 montages on 117093. **Remaining**: the actions come from the annotations (S5 and S6 missing) |
+| A3 | Simple manual correction: merge two identifiers that are the same player, give a name | mapping file | ✅ [clips/correspondance.py](../src/scorefoot/clips/correspondance.py): JSON `{"fusions": [[3, 17]], "noms": {"3": "Ali"}}`, tested |
 
-## Module B : analyse tactique
+## Module B: tactical analysis
 
-| # | Fonctionnalité | Sortie | État |
+| # | Feature | Output | Status |
 |---|---|---|---|
-| B1 | Mini-carte : vue de dessus du terrain avec les joueurs et le ballon, synchronisée avec la vidéo | vidéo ou incrustation | ❌ À faire (possible dès maintenant sans le ballon) |
-| B2 | Formation réelle de chaque équipe, avec et sans ballon (4-4-2, 4-3-3...) | formation par phase | ❌ À faire |
-| B3 | Bloc : hauteur, largeur, compacité, distance entre les lignes | courbes dans le temps | ❌ À faire (possible dès maintenant) |
-| B4 | Pressing : nombre de joueurs autour du porteur, temps de réaction à la perte | indicateurs par séquence | ❌ À faire (dépend de S6) |
-| B5 | Physique par joueur : distance, vitesse max, sprints, heatmap | tableau et images | ❌ À faire (possible dès maintenant) |
-| B6 | Rapport de match d'une page (HTML ou PDF) qui regroupe B2 à B5 | `rapport.html` | ❌ À faire |
+| B1 | Minimap: top-down view of the pitch with the players and the ball, synchronized with the video | video or overlay | ❌ To do (possible right now without the ball) |
+| B2 | Actual formation of each team, with and without the ball (4-4-2, 4-3-3...) | formation per phase | ❌ To do |
+| B3 | Block: height, width, compactness, distance between lines | curves over time | ❌ To do (possible right now) |
+| B4 | Pressing: number of players around the carrier, reaction time after a loss | indicators per sequence | ❌ To do (depends on S6) |
+| B5 | Physical data per player: distance, top speed, sprints, heatmap | table and images | ❌ To do (possible right now) |
+| B6 | One-page match report (HTML or PDF) that groups B2 to B5 | `rapport.html` | ❌ To do |
 
-## Critères de réussite de la version 1
+## Success criteria of version 1
 
-Mesurés sur les extraits de validation SoccerTrack v2 (voir [07-analyse-video-test.md](07-analyse-video-test.md)) :
+Measured on the SoccerTrack v2 validation extracts (see [07-test-video-analysis.md](07-test-video-analysis.md)):
 
-- équipes, gardiens et arbitres corrects sur **tous** les extraits de validation ;
-- IDF1 du suivi corrigé d'au moins **0,90** sur chaque extrait ;
-- ballon localisé sur au moins **80 %** des images où il est en jeu ;
-- clips : au moins **80 %** des actions des annotations `bas/` retrouvées avec le bon joueur (mesure : `scripts/critere_a.py`, **79,2 % le 7 déc. 2026** sur 9 extraits, 83,2 % à ±0,5 s ; échecs sur 118575, 118576:0 et 128058:120, les mêmes extraits que l'IDF1 bas) ;
-- un match complet de 45 minutes traité sans intervention, en moins de 3 heures sur le Mac.
+- teams, goalkeepers and referees correct on **all** validation extracts;
+- corrected tracking IDF1 of at least **0.90** on every extract (reached on 6 of 9 extracts on Dec 7, 2026; the 3 densest are at 0.70 to 0.79);
+- ball located on at least **80%** of the images where it is in play;
+- clips: at least **80%** of the actions of the `bas/` annotations found with the right player (measure: `scripts/critere_a.py`, **79.2% on Dec 7, 2026** on 9 extracts, 83.2% at ±0.5 s; failures on 118575, 118576:0 and 128058:120, the same extracts as the low IDF1);
+- a full 45-minute match processed without intervention, in less than 3 hours on the Mac.
 
-## Ordre de travail
+## Work order
 
-0. **Refonte du code** selon [10-plan-refonte.md](10-plan-refonte.md) : filet de non-régression, paquet propre, tests, remplacement d'Ultralytics (AGPL) par un détecteur Apache 2.0.
-1. **Fiabiliser S3** sur les 5 extraits de validation (phase 4 de la refonte : c'est la base de tout le reste).
-2. B1, B3 et B5, qui n'ont pas besoin du ballon.
-3. S5 puis S6 (ballon et possession).
-4. A1, A2 et A3 (clips).
-5. B2, B4 et B6 (formation, pressing, rapport).
-6. S1 sans points clés fournis, puis test sur une vidéo filmée au téléphone.
+0. **Code refactoring** according to [10-refactoring-plan.md](10-refactoring-plan.md): non-regression safety net, clean package, tests, replacement of Ultralytics (AGPL) by an Apache 2.0 detector.
+1. **Make S3 reliable** on the 5 validation extracts (phase 4 of the refactoring: it is the base of everything else). ✅
+2. B1, B3 and B5, which do not need the ball.
+3. S5 then S6 (ball and possession).
+4. A1, A2 and A3 (clips).
+5. B2, B4 and B6 (formation, pressing, report).
+6. S1 without supplied key points, then a test on a video filmed with a phone.
 
-## État de la validation (4 décembre 2026)
+## Validation status (December 21, 2026)
 
-Chaîne S2 → S4 sur 30 s par extrait (`scorefoot regression`). « Par équipe » : joueurs de champ + gardien présents sur une image type ; il en faut 10 + 1.
+Chain S2 → S4 on 30 s per extract. Corrected IDF1 (YOLO11m reference detections + ByteTrack + color correction, the current default configuration):
 
-| Extrait | Équipe A | Équipe B | Arbitres par image | IDF1 avant → après |
+| Extract | Corrected IDF1 | | Extract | Corrected IDF1 |
 |---|---|---|---|---|
-| 117093, 0:00 | 10 + 1 | 10 + 1 | 1 | 0,86 → 0,99 |
-| 117093, 2:00 | 9 + 1 | 9 + 1 | 2 | 0,70 → 0,87 |
-| 118575, 0:00 | 7 + 1 | 8 + 1 | 5 | 0,70 → 0,77 |
-| 128057, 0:00 | 6 + 1 | 9 + 2 | 7 | 0,88 → 0,78 |
-| 132877, 0:00 | 10 + 1 | 11 + 1 | 1 | 0,92 → 0,96 |
+| 117093, 0:00 | 0.992 | | 118576, 0:00 *(validation)* | 0.793 |
+| 118576, 2:00 *(validation)* | 0.968 | | 118575, 0:00 | 0.785 |
+| 128058, 0:00 *(validation)* | 0.972 | | 128058, 2:00 *(validation)* | 0.695 |
+| 128057, 0:00 | 0.955 | | 117093, 2:00 | 0.869 |
+| 132877, 0:00 | 0.955 | | **Mean of the 9** | **0.887** |
 
-Sur 118575 et 128057, des joueurs sont classés comme arbitres puis retirés : la correction **dégrade** alors le suivi sur 128057. C'est la première chose à corriger.
+History: on December 4, 2026, before the phase-4 corrections, players were classified as referees and removed on 118575 and 128057, and the correction degraded the tracking on 128057 (IDF1 0.88 → 0.78). The corrections are described in [14-research-and-results.md](14-research-and-results.md).
 
-## Hors version 1 (plus tard)
+## Outside version 1 (later)
 
-- **Version SaaS** : upload, file de tâches, suppression automatique, CGU, RGPD et CNDP. Voir [plus-tard/juridique.md](plus-tard/juridique.md) et [plus-tard/couts.md](plus-tard/couts.md).
-- **Cascade de vérification par LLM** (Claude Haiku 5.5 puis Opus 5.5) sur les clips douteux.
-- **Numéros par OCR et Re-ID** pour reconnaître un joueur sur tout un match.
-- **Vidéo TV** (changements de plan, ralentis, zooms).
-- Détection des événements fins (types de passe, duels) et modèles de valeur (xG, xT).
-- Commentaire tactique écrit par un LLM en français, en arabe ou en darija.
+- **SaaS version**: upload, task queue, automatic deletion, terms of service, GDPR and local data-protection rules. See [later/legal.md](later/legal.md) and [later/costs.md](later/costs.md).
+- **LLM verification cascade** (Claude Haiku 5.5 then Opus 5.5) on doubtful clips.
+- **Jersey-number OCR and Re-ID** to recognize a player over a whole match.
+- **TV video** (shot changes, replays, zooms).
+- Detection of fine events (pass types, duels) and value models (xG, xT).
+- Tactical commentary written by an LLM in French, Arabic or Moroccan Arabic.

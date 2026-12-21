@@ -1,21 +1,21 @@
-# Crédits
+# Credits
 
-Texte de citation à reprendre tel quel dans le produit (page « Crédits » ou « À propos ») et dans la documentation.
+Citation text to reuse as is in the product ("Credits" or "About" page) and in the documentation.
 
-## Données
+## Data
 
-Ce projet utilise le jeu de données **SoccerTrack v2** :
+This project uses the **SoccerTrack v2** dataset:
 
-> Atom Scott et al., *SoccerTrack v2*, [arXiv:2508.01802](https://arxiv.org/abs/2508.01802). Données : [huggingface.co/datasets/atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2). Licence [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+> Atom Scott et al., *SoccerTrack v2*, [arXiv:2508.01802](https://arxiv.org/abs/2508.01802). Data: [huggingface.co/datasets/atomscott/soccertrack-v2](https://huggingface.co/datasets/atomscott/soccertrack-v2). License [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 >
-> Utilisé pour tester et mesurer la précision de nos algorithmes. Les données ont été modifiées : extraits découpés, calculs de positions et d'équipes à partir des vidéos.
+> Used to test and measure the accuracy of our algorithms. The data was modified: extracts cut, positions and teams computed from the videos.
 
-Si nos modèles sont un jour entraînés ou affinés sur ces données, ajouter : « Modèles entraînés en partie sur SoccerTrack v2 ».
+If our models are ever trained or fine-tuned on this data, add: "Models partly trained on SoccerTrack v2".
 
-Pour l'essai du détecteur de ballon (recherche, rien dans le produit à ce jour) :
+For the ball-detector attempt (research, nothing in the product to date):
 
-> Atom Scott et al., *TeamTrack*, [arXiv:2404.13868](https://arxiv.org/abs/2404.13868). Données : [kaggle.com/datasets/atomscott/teamtrack](https://www.kaggle.com/datasets/atomscott/teamtrack). Licence indiquée sur Kaggle : MIT ; le site du jeu est en CC BY-SA 4.0 (à clarifier avant tout usage dans un produit).
+> Atom Scott et al., *TeamTrack*, [arXiv:2404.13868](https://arxiv.org/abs/2404.13868). Data: [kaggle.com/datasets/atomscott/teamtrack](https://www.kaggle.com/datasets/atomscott/teamtrack). License stated on Kaggle: MIT; the dataset website is CC BY-SA 4.0 (to clarify before any use in a product).
 
-## Logiciels libres
+## Free software
 
-La liste des bibliothèques, de leurs versions et de leurs licences est tenue à jour dans [docs/09-licences.md](docs/09-licences.md).
+The list of libraries, their versions and their licenses is kept up to date in [docs/09-licenses.md](docs/09-licenses.md).

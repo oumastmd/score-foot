@@ -1,7 +1,7 @@
 """Détecteur RF-DETR de Roboflow (licence Apache 2.0 pour les tailles Nano à Large).
 
 ⚠️ Ne pas utiliser les tailles XL et 2XL : elles sont sous une autre licence
-(Platform Model License). Voir docs/09-licences.md.
+(Platform Model License). Voir docs/09-licenses.md.
 
 Deux façons de traiter une image 4096 × 1080 aux joueurs minuscules :
 - tuiles carrées de `rfdetr_tuile_px` pixels, traitées à leur taille réelle, en un seul lot

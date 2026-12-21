@@ -1,76 +1,76 @@
-# GPU dans le cloud pour l'entraînement
+# Cloud GPUs for training
 
-Comparaison du 4 décembre 2026, pour le fine-tuning de RF-DETR (phase 5 de [10-plan-refonte.md](10-plan-refonte.md)). **Les prix viennent surtout de sites comparateurs de 2026, qui ne sont pas toujours d'accord entre eux : les confirmer sur le site de chaque fournisseur avant de payer.** Aucun compte n'a été créé.
+Comparison of December 4, 2026, for the fine-tuning of RF-DETR (phase 5 of [10-refactoring-plan.md](10-refactoring-plan.md)). **The prices mostly come from 2026 comparison sites, which do not always agree with each other: confirm them on each provider's website before paying.** No account was created.
 
-## Besoin
+## Need
 
-Affiner RF-DETR Medium sur des tuiles de SoccerTrack v2 (quelques milliers d'images). Une carte de **24 Go** (RTX 4090, L4, L40S) suffit pour commencer ; une **A100 80 Go** permet d'entraîner en plus haute résolution. Estimation à vérifier au premier essai : **2 à 10 heures de GPU par entraînement**.
+Fine-tune RF-DETR Medium on tiles of SoccerTrack v2 or TeamTrack (a few thousand images). A **24 GB** card (RTX 4090, L4, L40S) is enough to start; an **A100 80 GB** allows training at a higher resolution. Estimate to check on the first attempt: **2 to 10 GPU hours per training**. (Measured on December 8, 2026: a 10-epoch ball-detector training on about 2,400 tiles took 35 minutes on a Kaggle T4.)
 
-## Comparaison
+## Comparison
 
-| Fournisseur | Type | GPU et prix indicatif / heure | Points forts | Points faibles |
+| Provider | Type | GPU and indicative price / hour | Strengths | Weaknesses |
 |---|---|---|---|---|
-| **Kaggle** | Gratuit | T4 ou P100 (16 Go), **30 h de GPU et 20 h de TPU par semaine** (quota de notre compte, vérifié le 4 décembre 2026 avec le serveur MCP), sessions de 12 h | Gratuit, parfait pour tester le script | Vieilles cartes, lentes ; quota variable |
-| **Google Colab** | Payant à l'usage | 10 $ les 100 unités ; T4 ≈ 0,12 $/h, A100 40 Go ≈ 0,54 $/h | Simple | Sessions parfois coupées ; tarifs changeants |
-| **RunPod** (Community Cloud) | Location | RTX 4090 ≈ 0,34 $, L40S ≈ 0,79 $, A100 80 Go ≈ 1,19 à 1,39 $, H100 ≈ 1,99 à 2,69 $ | Meilleur rapport prix/simplicité | Machines d'hébergeurs tiers |
-| **RunPod** (Secure Cloud) | Location | RTX 4090 ≈ 0,74 à 0,89 $, A100 ≈ 1,59 à 1,79 $, H100 ≈ 2,89 à 4,39 $ | Centres de données certifiés | Environ 2 fois plus cher |
-| **Vast.ai** | Place de marché | RTX 4090 ≈ 0,22 à 0,35 $, A100 80 Go ≈ 0,50 à 0,80 $, H100 dès ≈ 0,90 à 1,60 $ | Le moins cher | Fiabilité variable selon l'hébergeur |
-| **Lambda** | Cloud géré | A100 ≈ 1,29 à 2,79 $, H100 ≈ 3,99 $ | Fiable, simple | Pas de RTX 4090 ; souvent complet |
-| **Modal** | Paiement à la seconde | A100 ≈ 2,50 $, H100 ≈ 3,95 $ | 30 $ de crédit gratuit par mois ; rien ne tourne à vide | Plus cher à l'heure |
-| **Scaleway** (France) | Cloud européen | L4 0,79 €, L40S 1,47 €, H100 2,73 à 2,87 € | Serveurs à Paris, RGPD, prix stables | Plus cher que RunPod ou Vast |
-| **OVHcloud** (France) | Cloud européen | L40S ≈ 0,70 à 1,80 €, H100 ≈ 2,99 $ à 3,33 € | Européen, trafic sortant inclus | Prix très variables selon les sources |
-| **Hetzner** (Allemagne) | Serveur au mois | RTX 4000 Ada ≈ 184 €/mois | Bon marché en continu | Pas de location à l'heure ; carte trop modeste |
+| **Kaggle** | Free | T4 (16 GB), **30 GPU hours and 20 TPU hours per week** (quota of our account, checked on December 4, 2026), 12 h sessions | Free, perfect to test the script | Old cards, slow; variable quota; queue of up to many hours |
+| **Google Colab** | Pay as you go | $10 for 100 units; T4 ≈ $0.12/h, A100 40 GB ≈ $0.54/h | Simple | Sessions sometimes cut; changing prices |
+| **RunPod** (Community Cloud) | Rental | RTX 4090 ≈ $0.34, L40S ≈ $0.79, A100 80 GB ≈ $1.19 to $1.39, H100 ≈ $1.99 to $2.69 | Best price/simplicity ratio | Machines from third-party hosts |
+| **RunPod** (Secure Cloud) | Rental | RTX 4090 ≈ $0.74 to $0.89, A100 ≈ $1.59 to $1.79, H100 ≈ $2.89 to $4.39 | Certified data centers | About 2 times more expensive |
+| **Vast.ai** | Marketplace | RTX 4090 ≈ $0.22 to $0.35, A100 80 GB ≈ $0.50 to $0.80, H100 from ≈ $0.90 to $1.60 | The cheapest | Reliability varies with the host |
+| **Lambda** | Managed cloud | A100 ≈ $1.29 to $2.79, H100 ≈ $3.99 | Reliable, simple | No RTX 4090; often full |
+| **Modal** | Pay per second | A100 ≈ $2.50, H100 ≈ $3.95 | $30 of free credit per month; nothing runs idle | More expensive per hour |
+| **Scaleway** (France) | European cloud | L4 €0.79, L40S €1.47, H100 €2.73 to €2.87 | Servers in Paris, GDPR, stable prices | More expensive than RunPod or Vast |
+| **OVHcloud** (France) | European cloud | L40S ≈ €0.70 to €1.80, H100 ≈ $2.99 to €3.33 | European, outgoing traffic included | Prices vary a lot between sources |
+| **Hetzner** (Germany) | Monthly server | RTX 4000 Ada ≈ €184/month | Cheap when used continuously | No hourly rental; card too modest |
 
-## Mesure réelle : Kaggle face au Mac (4 décembre 2026)
+## Real measurement: Kaggle versus the Mac (December 4, 2026)
 
-Même banc d'essai sur les deux machines : 50 images (10 par extrait de référence), même code (scripts `scripts/kaggle/banc_detecteurs.py` et `preparer_banc.py` du commit 8285187, remplacés depuis par les campagnes, voir [13-kaggle.md](13-kaggle.md)). Sur Kaggle : dataset privé `score-foot-banc-detecteurs`, notebook privé `score-foot-banc-detecteurs-gpu`, lancé par l'outil `kaggle` et suivi par le serveur MCP.
+Same test bench on both machines: 50 images (10 per reference extract), same code (scripts `scripts/kaggle/banc_detecteurs.py` and `preparer_banc.py` of commit 8285187, since replaced by campaigns, see [13-kaggle.md](13-kaggle.md)). On Kaggle: private dataset `score-foot-banc-detecteurs`, private notebook `score-foot-banc-detecteurs-gpu`, launched by the `kaggle` tool.
 
-| Détecteur | Rappel Mac | Rappel Kaggle | Temps / image Mac (M5 Pro, MPS) | Temps / image Kaggle (Tesla T4, CUDA) |
+| Detector | Mac recall | Kaggle recall | Time / image Mac (M5 Pro, MPS) | Time / image Kaggle (Tesla T4, CUDA) |
 |---|---|---|---|---|
-| RF-DETR Medium, tuiles 1088, float32 | 98,9 % | 98,9 % | 0,72 s | 0,74 s |
-| **RF-DETR Medium, tuiles 1088, float16** | 98,9 % | 98,8 % | 0,32 s | **0,23 s** |
-| YOLO11m, 4096 px (AGPL, référence) | 97,7 % | 97,7 % | **0,18 s** | 0,37 s |
+| RF-DETR Medium, 1088 tiles, float32 | 98.9% | 98.9% | 0.72 s | 0.74 s |
+| **RF-DETR Medium, 1088 tiles, float16** | 98.9% | 98.8% | 0.32 s | **0.23 s** |
+| YOLO11m, 4096 px (AGPL, reference) | 97.7% | 97.7% | **0.18 s** | 0.37 s |
 
-- **Les résultats sont identiques** sur les deux machines (à 0,1 point près en float16) : le code se transporte sans surprise.
-- **RF-DETR en float16 est 27 % plus rapide sur le T4** que sur le Mac. YOLO, lui, est 2 fois plus rapide sur le Mac.
-- Durée totale du notebook : environ 3 min 30 de GPU (installation et téléchargement des poids compris), sur un quota de 30 h par semaine.
-- **Conclusion** : le GPU gratuit de Kaggle n'est pas plus puissant que le Mac pour la simple détection. Son intérêt est **l'entraînement** (CUDA, la voie normale de RF-DETR) et le fait de **libérer le Mac** pendant les longs calculs (matchs complets).
+- **The results are identical** on both machines (within 0.1 point in float16): the code moves without surprises.
+- **RF-DETR in float16 is 27% faster on the T4** than on the Mac. YOLO is 2 times faster on the Mac.
+- Total duration of the notebook: about 3 min 30 of GPU (installation and weight download included), out of a quota of 30 h per week.
+- **Conclusion**: Kaggle's free GPU is no more powerful than the Mac for plain detection. Its interest is **training** (CUDA, the normal path of RF-DETR) and **freeing the Mac** during long computations (full matches).
 
-## Coût estimé d'un entraînement
+## Estimated cost of a training
 
-| Configuration | Prix / h | 5 h d'entraînement | 20 essais de réglage |
+| Configuration | Price / h | 5 h of training | 20 tuning attempts |
 |---|---|---|---|
-| RTX 4090 sur Vast.ai ou RunPod Community | 0,22 à 0,35 $ | 1 à 2 $ | 20 à 35 $ |
-| A100 80 Go sur RunPod Community | 1,19 à 1,39 $ | 6 à 7 $ | 120 à 140 $ |
-| L40S chez Scaleway | 1,47 € | ≈ 7 € | ≈ 150 € |
+| RTX 4090 on Vast.ai or RunPod Community | $0.22 to $0.35 | $1 to $2 | $20 to $35 |
+| A100 80 GB on RunPod Community | $1.19 to $1.39 | $6 to $7 | $120 to $140 |
+| L40S at Scaleway | €1.47 | ≈ €7 | ≈ €150 |
 
-## Recommandation
+## Recommendation
 
-1. **Tester gratuitement sur Kaggle** que le script d'entraînement marche, sur peu d'images.
-2. **Entraîner sur RunPod** (RTX 4090 en Community Cloud, ou A100 80 Go si la mémoire manque). Les données d'entraînement sont **publiques** (SoccerTrack v2, CC BY 4.0) : une machine Community Cloud ne pose pas de problème de confidentialité. Vast.ai est encore moins cher mais moins prévisible.
-3. **Plus tard, pour les vidéos des clients** (version SaaS) : un fournisseur **européen** (Scaleway ou OVHcloud, en France), à cause du RGPD et de la CNDP. Jamais de vidéos de clients sur des machines de particuliers.
+1. **Test for free on Kaggle** that the training script works, on few images. ✅ (done, see above)
+2. **Train on RunPod** (RTX 4090 on Community Cloud, or A100 80 GB if memory is lacking). The training data is **public** (SoccerTrack v2 CC BY 4.0, TeamTrack): a Community Cloud machine raises no confidentiality problem. Vast.ai is even cheaper but less predictable.
+3. **Later, for customers' videos** (SaaS version): a **European** provider (Scaleway or OVHcloud, in France), because of the GDPR and local data-protection rules. Never customers' videos on private individuals' machines.
 
-Précautions :
-- Sur RunPod et Vast.ai, on paie tant que la machine est allumée, même à vide : l'arrêter à la fin de l'entraînement, ou utiliser Modal (facturation à la seconde).
-- Vérifier les conditions d'utilisation de Kaggle et de Colab avant un usage commercial de leur offre gratuite.
-- Noter chaque modèle entraîné et ses données dans le journal de [09-licences.md](09-licences.md).
+Precautions:
+- On RunPod and Vast.ai, you pay as long as the machine is on, even idle: stop it at the end of the training, or use Modal (per-second billing).
+- Check the terms of use of Kaggle and Colab before a commercial use of their free offer.
+- Note each trained model and its data in the log of [09-licenses.md](09-licenses.md).
 
 ## Sources
 
-- [Thunder Compute : prix RunPod 2026](https://www.thundercompute.com/blog/runpod-pricing-vs-thunder-compute)
-- [Hackceleration : prix RunPod 2026](https://hackceleration.com/labs/runpod-pricing)
-- [Tech Insider : RunPod, Lambda, Vast.ai 2026](https://tech-insider.org/runpod-vs-lambda-vs-vast-ai-2026/)
-- [Layer3Labs : RunPod](https://www.layer3labs.io/guides/is-runpod-worth-it)
-- [PromptQuorum : test de RunPod](https://www.promptquorum.com/power-local-llm/runpod-review)
-- [Vantaige : test de Vast.ai](https://vantaige.io/ai-tool/vast-ai)
-- [AI Cost Calculators : comparaison des clouds GPU](https://aicostcalculators.com/gpu-cloud-pricing-comparison/)
-- [Stork : alternatives à RunPod](https://www.stork.ai/blog/runpod-alternatives-gpu-cloud-2026)
-- [Qovery : clouds GPU européens 2026](https://www.qovery.com/blog/best-european-gpu-clouds-self-hosting-llms-2026)
-- [Compute Prices : Scaleway](https://computeprices.com/providers/scaleway)
-- [PromptQuorum : GPU cloud européens et RGPD](https://www.promptquorum.com/local-llms/eu-cloud-gpu-gdpr-2026)
-- [Compute Comparison : OVHcloud et Scaleway](https://computecomparison.com/compare-gpu-cloud-providers/ovhcloud-vs-scaleway)
-- [GPU Hosted : meilleur cloud GPU en Europe](https://gpuhosted.com/en/best-gpu-cloud-europe/)
-- [GetDeploying : Hetzner et Scaleway](https://getdeploying.com/hetzner-vs-scaleway)
-- [GPU per Hour : GPU gratuits en 2026](https://gpuperhour.com/blog/free-cloud-gpus-and-credits)
-- [AI Credit Mart : quota GPU de Kaggle](https://aicreditmart.com/ai-credits-providers/kaggle-free-gpu-tpu-30-hours-week-access-guide-2026/)
-- [McCormick ML : GPU et prix de Colab](https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/)
+- [Thunder Compute: RunPod pricing 2026](https://www.thundercompute.com/blog/runpod-pricing-vs-thunder-compute)
+- [Hackceleration: RunPod pricing 2026](https://hackceleration.com/labs/runpod-pricing)
+- [Tech Insider: RunPod, Lambda, Vast.ai 2026](https://tech-insider.org/runpod-vs-lambda-vs-vast-ai-2026/)
+- [Layer3Labs: RunPod](https://www.layer3labs.io/guides/is-runpod-worth-it)
+- [PromptQuorum: RunPod review](https://www.promptquorum.com/power-local-llm/runpod-review)
+- [Vantaige: Vast.ai review](https://vantaige.io/ai-tool/vast-ai)
+- [AI Cost Calculators: GPU cloud comparison](https://aicostcalculators.com/gpu-cloud-pricing-comparison/)
+- [Stork: RunPod alternatives](https://www.stork.ai/blog/runpod-alternatives-gpu-cloud-2026)
+- [Qovery: European GPU clouds 2026](https://www.qovery.com/blog/best-european-gpu-clouds-self-hosting-llms-2026)
+- [Compute Prices: Scaleway](https://computeprices.com/providers/scaleway)
+- [PromptQuorum: European GPU clouds and GDPR](https://www.promptquorum.com/local-llms/eu-cloud-gpu-gdpr-2026)
+- [Compute Comparison: OVHcloud and Scaleway](https://computecomparison.com/compare-gpu-cloud-providers/ovhcloud-vs-scaleway)
+- [GPU Hosted: best GPU cloud in Europe](https://gpuhosted.com/en/best-gpu-cloud-europe/)
+- [GetDeploying: Hetzner and Scaleway](https://getdeploying.com/hetzner-vs-scaleway)
+- [GPU per Hour: free GPUs in 2026](https://gpuperhour.com/blog/free-cloud-gpus-and-credits)
+- [AI Credit Mart: Kaggle GPU quota](https://aicreditmart.com/ai-credits-providers/kaggle-free-gpu-tpu-30-hours-week-access-guide-2026/)
+- [McCormick ML: Colab GPUs and pricing](https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/)

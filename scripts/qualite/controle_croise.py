@@ -1,6 +1,6 @@
 """Contrôle qualité croisé : notre modèle (RF-DETR), YOLO11x et les annotations humaines.
 
-⚠️ Outil INTERNE (règles dans docs/12-controle-qualite-yolo.md) : YOLO (AGPL-3.0) ne sert qu'à
+⚠️ Outil INTERNE (règles dans docs/12-yolo-quality-control.md) : YOLO (AGPL-3.0) ne sert qu'à
 SIGNALER des désaccords pour une revue humaine. Aucune sortie de YOLO n'est écrite dans des
 annotations, des données d'entraînement ou des modèles. Ce code n'est jamais importé par le
 paquet `scorefoot`.
@@ -171,7 +171,7 @@ def main():
             "controle": YOLO_CONTROLE,
         },  # fmt: skip
         "rappel": "Aucune sortie de YOLO ne doit être copiée dans des annotations "
-        "(voir docs/12-controle-qualite-yolo.md)",
+        "(voir docs/12-yolo-quality-control.md)",
     }
     json.dump(resume, open(sortie / "resume.json", "w"), indent=2, ensure_ascii=False)
     print(json.dumps(resume["alertes"], indent=2, ensure_ascii=False))
